@@ -18,7 +18,7 @@ Intégration externe [Gladys Assistant](https://gladysassistant.com) pour les ap
 - **Découverte automatique** : Gladys capte les annonces mDNS des nœuds ; rien à saisir, même quand un bail DHCP change.
 - **Toutes les entités courantes** : capteurs, capteurs binaires, interrupteurs, lampes, volets, ventilateurs, serrures, sirènes, vannes, boutons, nombres, listes de choix, textes, thermostats et climatiseurs (tableau ci-dessous).
 - **Temps réel** : les nœuds poussent leurs changements sur une session maintenue ouverte ; seules les valeurs qui ont changé sont envoyées à Gladys.
-- **Scènes** : démarrez une scène quand un `event` ESPHome se déclenche (un double clic, une sonnette) ou quand un nœud passe hors ligne, et exécutez depuis une scène les actions déclarées dans le YAML d'un nœud (`api: actions:`).
+- **Scènes** : démarrez une scène quand un `event` ESPHome se déclenche (un double clic, une sonnette) quand un nœud appelle `homeassistant.event` ou scanne un badge RFID, ou quand un nœud passe hors ligne, et exécutez depuis une scène les actions déclarées dans le YAML d'un nœud (`api: actions:`).
 - **Résiliente** : un nœud éteint au démarrage de Gladys, ou manqué par le scan, est reconnecté de lui-même ; les emplacements API de chaque nœud sont ménagés.
 - **Quatre langues** : anglais, français, allemand et espagnol, dans Gladys comme dans la documentation.
 
@@ -32,7 +32,7 @@ flowchart LR
   I <-- "API native, TCP 6053, Noise" --> N1["Nœud salon<br/>ESP32 + mmWave"]
   I <-- "API native, TCP 6053, Noise" --> N2["Nœud garage<br/>prise ESP8266"]
   N1 -. "mDNS _esphomelib._tcp" .-> G
-  I -. "event_fired, node_offline, node_online" .-> G
+  I -. "event_fired, node_event, tag_scanned, node_offline, node_online" .-> G
 ```
 
 Du scan à un état, une commande et une scène :
@@ -178,7 +178,7 @@ npm start
 index.js                     SDK wiring only: createApp(new GladysIntegration()) + connect
 src/
   app.js                     every handler (discovery, commands, scenes, device created)
-  events.js                  scene triggers: event_fired, node_offline, node_online
+  events.js                  scene triggers: event_fired, node_event, tag_scanned, node_offline, node_online
   config.js                  config normalization, per-node keys, manual nodes
   devices.js                 discovery, state batching, commands
   messages.js                user-facing messages, in en / fr / de / es

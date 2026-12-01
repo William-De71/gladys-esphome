@@ -18,7 +18,7 @@ External [Gladys Assistant](https://gladysassistant.com) integration for **ESPHo
 - **Automatic discovery**: Gladys captures the mDNS announces of the nodes; nothing to type, even when a DHCP lease moves.
 - **Every common entity**: sensors, binary sensors, switches, lights, covers, fans, locks, sirens, valves, buttons, numbers, selects, texts, thermostats and air conditioners (table below).
 - **Real time**: nodes push their changes over a session kept open; only the values that changed are sent to Gladys.
-- **Scenes**: start a scene when an ESPHome `event` fires (a double click, a doorbell) or when a node goes offline, and run the actions declared in a node's YAML (`api: actions:`) from a scene.
+- **Scenes**: start a scene when an ESPHome `event` fires (a double click, a doorbell) when a node calls `homeassistant.event` or scans an RFID tag, or when a node goes offline, and run the actions declared in a node's YAML (`api: actions:`) from a scene.
 - **Resilient**: a node that was off when Gladys started, or that the scan missed, is reconnected on its own; the API slots of each node are spared.
 - **Four languages**: English, French, German and Spanish, in Gladys and in the documentation.
 
@@ -32,7 +32,7 @@ flowchart LR
   I <-- "native API, TCP 6053, Noise" --> N1["Node salon<br/>ESP32 + mmWave"]
   I <-- "native API, TCP 6053, Noise" --> N2["Node garage<br/>ESP8266 plug"]
   N1 -. "mDNS _esphomelib._tcp" .-> G
-  I -. "event_fired, node_offline, node_online" .-> G
+  I -. "event_fired, node_event, tag_scanned, node_offline, node_online" .-> G
 ```
 
 From the scan to a state, a command and a scene:
@@ -178,7 +178,7 @@ npm start
 index.js                     SDK wiring only: createApp(new GladysIntegration()) + connect
 src/
   app.js                     every handler (discovery, commands, scenes, device created)
-  events.js                  scene triggers: event_fired, node_offline, node_online
+  events.js                  scene triggers: event_fired, node_event, tag_scanned, node_offline, node_online
   config.js                  config normalization, per-node keys, manual nodes
   devices.js                 discovery, state batching, commands
   messages.js                user-facing messages, in en / fr / de / es

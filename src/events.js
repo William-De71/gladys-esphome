@@ -5,7 +5,11 @@
 //                 doorbell, a remote code received): the entity has no state
 //                 to show, so a scene is the only place it can be used;
 //   node_offline  a node stayed disconnected for NODE_OFFLINE_GRACE_MS;
-//   node_online   that same node came back.
+//   node_online   that same node came back;
+//   node_event    the YAML called `homeassistant.event` (any event name);
+//   tag_scanned   the YAML called `homeassistant.tag_scanned` (RFID / NFC
+//                 readers: rc522, pn532), which reaches us as the event
+//                 `esphome.tag_scanned` with a `tag_id`, as in Home Assistant.
 //
 // One event per transition: a node that drops for an OTA update and is back
 // within the grace period fires nothing, and `node_online` only follows a
@@ -22,7 +26,15 @@ export const SCENE_TRIGGERS = {
   EVENT_FIRED: 'event_fired',
   NODE_OFFLINE: 'node_offline',
   NODE_ONLINE: 'node_online',
+  NODE_EVENT: 'node_event',
+  TAG_SCANNED: 'tag_scanned',
 };
+
+/** The event name ESPHome gives `homeassistant.tag_scanned`. */
+export const TAG_SCANNED_EVENT = 'esphome.tag_scanned';
+
+/** The core refuses a string variable past this length. */
+const MAX_STRING_LENGTH = 1000;
 
 /**
  * Create the scene event source of the integration.
@@ -31,7 +43,7 @@ export const SCENE_TRIGGERS = {
  * @param {number} [options.graceMs] - How long a node stays down before `node_offline`.
  * @param {number} [options.quietMs] - Quiet window of `event_fired` after a scene action.
  * @param {() => number} [options.now] - Clock.
- * @returns {object} `{ entityEvent, connectionChange, quiet, stop }`.
+ * @returns {object} `{ entityEvent, homeAssistantCall, connectionChange, quiet, stop }`.
  * @example
  * const events = createSceneEvents(gladys);
  * events.connectionChange('salon', false, '192.168.1.42:6053');
@@ -66,6 +78,20 @@ export function createSceneEvents(gladys, options = {}) {
     }
   }
 
+  /**
+   * Whether a scene action just ran on a node, so its events must stay quiet.
+   * @param {string} nodeName - The node name.
+   * @param {string} what - What is ignored, for the log.
+   * @returns {boolean} True while the quiet window is open.
+   */
+  function isQuiet(nodeName, what) {
+    if ((quietUntil.get(String(nodeName).toLowerCase()) || 0) > now()) {
+      logger.debug(`${what} of "${nodeName}" ignored: a scene action just ran there`);
+      return true;
+    }
+    return false;
+  }
+
   return {
     /**
      * An ESPHome `event` entity fired.
@@ -79,11 +105,7 @@ export function createSceneEvents(gladys, options = {}) {
       if (!eventType) {
         return;
       }
-      const node = String(nodeName).toLowerCase();
-      if ((quietUntil.get(node) || 0) > now()) {
-        logger.debug(
-          `Event "${eventType}" of "${nodeName}" ignored: a scene action just ran there`,
-        );
+      if (isQuiet(nodeName, `Event "${eventType}"`)) {
         return;
       }
       await fire(SCENE_TRIGGERS.EVENT_FIRED, {
@@ -92,6 +114,50 @@ export function createSceneEvents(gladys, options = {}) {
         entity_id: entity.objectId,
         event_type: eventType,
       });
+    },
+
+    /**
+     * The YAML of a node called Home Assistant. Only the events become scene
+     * triggers; an action (`homeassistant.action`) is not run.
+     * @param {string} nodeName - The node name.
+     * @param {object} call - The `homeassistantService` event of esphome-client
+     *   (`service`, `isEvent`, `data`, `dataTemplate`).
+     * @returns {Promise<void>} Resolves once sent.
+     */
+    async homeAssistantCall(nodeName, call) {
+      const service = call && typeof call.service === 'string' ? call.service : '';
+      if (!service) {
+        return;
+      }
+      if (!call.isEvent) {
+        logger.debug(`Home Assistant action "${service}" of "${nodeName}" ignored`);
+        return;
+      }
+      if (isQuiet(nodeName, `Event "${service}"`)) {
+        return;
+      }
+      const data = call.data && typeof call.data === 'object' ? call.data : {};
+      if (call.dataTemplate && Object.keys(call.dataTemplate).length > 0) {
+        // Jinja templates that only Home Assistant can render.
+        logger.debug(
+          `Event "${service}" of "${nodeName}": data_template ignored (${Object.keys(call.dataTemplate).join(', ')})`,
+        );
+      }
+      if (service === TAG_SCANNED_EVENT) {
+        const tagId = typeof data.tag_id === 'string' ? data.tag_id : '';
+        if (tagId) {
+          await fire(SCENE_TRIGGERS.TAG_SCANNED, { node: nodeName, tag_id: tagId });
+        }
+        return;
+      }
+      let json = JSON.stringify(data);
+      if (json.length > MAX_STRING_LENGTH) {
+        logger.warn(
+          `Event "${service}" of "${nodeName}": data over ${MAX_STRING_LENGTH} characters, not passed to the scene`,
+        );
+        json = '{}';
+      }
+      await fire(SCENE_TRIGGERS.NODE_EVENT, { node: nodeName, event: service, data: json });
     },
 
     /**

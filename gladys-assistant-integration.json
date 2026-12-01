@@ -586,6 +586,182 @@
           }
         }
       ]
+    },
+    {
+      "key": "node_event",
+      "label": {
+        "en": "ESPHome node event",
+        "fr": "Événement d'un nœud ESPHome",
+        "de": "Ereignis eines ESPHome-Knotens",
+        "es": "Evento de un nodo ESPHome"
+      },
+      "description": {
+        "en": "The YAML of a node sent an event with `homeassistant.event` (`event: esphome.button_pressed`). Its `data` is passed to the scene as JSON; `data_template` is ignored.",
+        "fr": "Le YAML d'un nœud a envoyé un événement avec `homeassistant.event` (`event: esphome.button_pressed`). Ses `data` sont transmises à la scène en JSON ; `data_template` est ignoré.",
+        "de": "Die YAML eines Knotens hat mit `homeassistant.event` ein Ereignis gesendet (`event: esphome.button_pressed`). Seine `data` werden der Szene als JSON übergeben; `data_template` wird ignoriert.",
+        "es": "El YAML de un nodo ha enviado un evento con `homeassistant.event` (`event: esphome.button_pressed`). Sus `data` se pasan a la escena en JSON; `data_template` se ignora."
+      },
+      "fields": [
+        {
+          "key": "node",
+          "type": "string",
+          "label": {
+            "en": "Node",
+            "fr": "Nœud",
+            "de": "Knoten",
+            "es": "Nodo"
+          },
+          "description": {
+            "en": "The ESPHome name of the node (`esphome: name:` in its YAML). Leave empty for every node.",
+            "fr": "Le nom ESPHome du nœud (`esphome: name:` dans son YAML). Laissez vide pour tous les nœuds.",
+            "de": "Der ESPHome-Name des Knotens (`esphome: name:` in seiner YAML). Leer lassen für alle Knoten.",
+            "es": "El nombre ESPHome del nodo (`esphome: name:` en su YAML). Déjelo vacío para todos los nodos."
+          },
+          "placeholder": {
+            "en": "salon",
+            "fr": "salon",
+            "de": "wohnzimmer",
+            "es": "salon"
+          }
+        },
+        {
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Event",
+            "fr": "Événement",
+            "de": "Ereignis",
+            "es": "Evento"
+          },
+          "description": {
+            "en": "The event name, as written in the YAML (`event:`). Leave empty for every event.",
+            "fr": "Le nom de l'événement, tel qu'écrit dans le YAML (`event:`). Laissez vide pour tous les événements.",
+            "de": "Der Name des Ereignisses, wie in der YAML angegeben (`event:`). Leer lassen für alle Ereignisse.",
+            "es": "El nombre del evento, tal como figura en el YAML (`event:`). Déjelo vacío para todos los eventos."
+          },
+          "placeholder": {
+            "en": "esphome.button_pressed",
+            "fr": "esphome.button_pressed",
+            "de": "esphome.button_pressed",
+            "es": "esphome.button_pressed"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "node",
+          "type": "string",
+          "label": {
+            "en": "Node",
+            "fr": "Nœud",
+            "de": "Knoten",
+            "es": "Nodo"
+          }
+        },
+        {
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Event",
+            "fr": "Événement",
+            "de": "Ereignis",
+            "es": "Evento"
+          }
+        },
+        {
+          "key": "data",
+          "type": "string",
+          "label": {
+            "en": "Data (JSON)",
+            "fr": "Données (JSON)",
+            "de": "Daten (JSON)",
+            "es": "Datos (JSON)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "tag_scanned",
+      "label": {
+        "en": "ESPHome tag scanned",
+        "fr": "Badge scanné sur ESPHome",
+        "de": "ESPHome-Tag gescannt",
+        "es": "Etiqueta escaneada en ESPHome"
+      },
+      "description": {
+        "en": "An RFID or NFC reader of a node (`rc522`, `pn532`…) scanned a tag, sent by `homeassistant.tag_scanned` in its YAML.",
+        "fr": "Un lecteur RFID ou NFC d'un nœud (`rc522`, `pn532`…) a scanné un badge, envoyé par `homeassistant.tag_scanned` dans son YAML.",
+        "de": "Ein RFID- oder NFC-Leser eines Knotens (`rc522`, `pn532` …) hat einen Tag gescannt, gesendet durch `homeassistant.tag_scanned` in seiner YAML.",
+        "es": "Un lector RFID o NFC de un nodo (`rc522`, `pn532`…) ha escaneado una etiqueta, enviada por `homeassistant.tag_scanned` en su YAML."
+      },
+      "fields": [
+        {
+          "key": "node",
+          "type": "string",
+          "label": {
+            "en": "Node",
+            "fr": "Nœud",
+            "de": "Knoten",
+            "es": "Nodo"
+          },
+          "description": {
+            "en": "The ESPHome name of the node (`esphome: name:` in its YAML). Leave empty for every node.",
+            "fr": "Le nom ESPHome du nœud (`esphome: name:` dans son YAML). Laissez vide pour tous les nœuds.",
+            "de": "Der ESPHome-Name des Knotens (`esphome: name:` in seiner YAML). Leer lassen für alle Knoten.",
+            "es": "El nombre ESPHome del nodo (`esphome: name:` en su YAML). Déjelo vacío para todos los nodos."
+          },
+          "placeholder": {
+            "en": "salon",
+            "fr": "salon",
+            "de": "wohnzimmer",
+            "es": "salon"
+          }
+        },
+        {
+          "key": "tag_id",
+          "type": "string",
+          "label": {
+            "en": "Tag identifier",
+            "fr": "Identifiant du badge",
+            "de": "Tag-Kennung",
+            "es": "Identificador de la etiqueta"
+          },
+          "description": {
+            "en": "The tag identifier, as the reader reports it (`74-10-37-94`). Leave empty for every tag.",
+            "fr": "L'identifiant du badge, tel que le lecteur le donne (`74-10-37-94`). Laissez vide pour tous les badges.",
+            "de": "Die Tag-Kennung, wie der Leser sie meldet (`74-10-37-94`). Leer lassen für alle Tags.",
+            "es": "El identificador de la etiqueta, tal como lo da el lector (`74-10-37-94`). Déjelo vacío para todas las etiquetas."
+          },
+          "placeholder": {
+            "en": "74-10-37-94",
+            "fr": "74-10-37-94",
+            "de": "74-10-37-94",
+            "es": "74-10-37-94"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "node",
+          "type": "string",
+          "label": {
+            "en": "Node",
+            "fr": "Nœud",
+            "de": "Knoten",
+            "es": "Nodo"
+          }
+        },
+        {
+          "key": "tag_id",
+          "type": "string",
+          "label": {
+            "en": "Tag identifier",
+            "fr": "Identifiant du badge",
+            "de": "Tag-Kennung",
+            "es": "Identificador de la etiqueta"
+          }
+        }
+      ]
     }
   ],
   "scene_actions": [

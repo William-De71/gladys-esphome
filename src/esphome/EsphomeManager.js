@@ -88,6 +88,8 @@ export class EsphomeManager {
     this.stateCallback = null;
     /** @type {Function|null} */
     this.connectionCallback = null;
+    /** @type {Function|null} */
+    this.homeAssistantCallback = null;
   }
 
   /**
@@ -110,6 +112,46 @@ export class EsphomeManager {
    */
   onConnectionChange(callback) {
     this.connectionCallback = callback;
+  }
+
+  /**
+   * Register the callback invoked when a node calls Home Assistant from its
+   * YAML (`homeassistant.event`, `homeassistant.tag_scanned`,
+   * `homeassistant.action`).
+   * @param {Function} callback - `(nodeName, call) => void`, `call` being the
+   *   `homeassistantService` event of esphome-client.
+   * @returns {void}
+   * @example
+   * manager.onHomeAssistantCall((node, call) => logger.info(node, call.service));
+   */
+  onHomeAssistantCall(callback) {
+    this.homeAssistantCallback = callback;
+  }
+
+  /**
+   * Relay the Home Assistant calls of a node. The firmware only sends them to
+   * an API client that subscribed; the library re-issues the subscription on
+   * every reconnect, so once per client is enough.
+   * @param {object} client - The ESPHome client.
+   * @param {() => string} currentName - The node's current name.
+   * @returns {void}
+   * @example
+   * manager.listenToHomeAssistant(client, () => 'salon');
+   */
+  listenToHomeAssistant(client, currentName) {
+    client.on('homeassistantService', (call) => {
+      if (this.homeAssistantCallback) {
+        this.homeAssistantCallback(currentName(), call);
+      }
+    });
+    try {
+      client.homeAssistant.subscribeServices();
+    } catch (e) {
+      // Scene triggers only: never a reason to give up on the node's states.
+      logger.warn(
+        `Subscribing to the Home Assistant calls of "${currentName()}" failed: ${e.message}`,
+      );
+    }
   }
 
   /**
@@ -207,6 +249,8 @@ export class EsphomeManager {
       this.remember(name, entity, event);
       this.stateCallback(name, entity, event);
     });
+
+    this.listenToHomeAssistant(client, currentName);
 
     // Surface the connection lifecycle so Gladys can show a node as reachable
     // or not (publishTransports in devices.js).

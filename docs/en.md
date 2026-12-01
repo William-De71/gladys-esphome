@@ -137,6 +137,9 @@ The port is optional (6053 by default). Once connected, the node reports its rea
 - **ESPHome event**: an `event` entity of a node fired — a button clicked once, twice or held, a doorbell, a remote code received. Filters: the node (`esphome: name:`), the entity (its `name:`) and the event type (one of its `event_types`); leave a filter empty to accept everything. Variables: `node`, `entity`, `entity_id`, `event_type`.
 - **ESPHome node offline**: a node stayed disconnected for one minute. A reboot or an OTA update that is over within the minute fires nothing. Variables: `node`, `address`.
 - **ESPHome node back online**: a node reported offline is connected again. Variables: `node`, `address`, `offline_minutes`.
+- **ESPHome node event**: the YAML of a node called `homeassistant.event`. Filters: the node and the event name (`event:`, for example `esphome.button_pressed`). Variables: `node`, `event`, `data` (the `data:` of the call, as JSON). `data_template:` holds Home Assistant templates that Gladys does not render: use `data:` with lambdas instead.
+- **ESPHome tag scanned**: an RFID or NFC reader (`rc522`, `pn532`…) called `homeassistant.tag_scanned`. Filters: the node and the tag identifier. Variables: `node`, `tag_id`.
+- `homeassistant.action` calls are not run by Gladys.
 
 An event entity, fired by a button that tells single and double clicks apart:
 
@@ -158,6 +161,16 @@ binary_sensor:
       - timing: [ON for at most 0.5s, OFF for at least 0.4s]
         then:
           - event.trigger: { id: button_event, event_type: single }
+```
+
+An RFID reader whose tags start a scene, as its documentation writes it for Home Assistant (nothing to change):
+
+```yaml
+rc522_spi:
+  cs_pin: GPIO15
+  on_tag:
+    then:
+      - homeassistant.tag_scanned: !lambda 'return x;'
 ```
 
 ### Action "Run an ESPHome action"

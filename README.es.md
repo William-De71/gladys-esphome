@@ -18,7 +18,7 @@ Integración externa de [Gladys Assistant](https://gladysassistant.com) para los
 - **Descubrimiento automático**: Gladys capta los anuncios mDNS de los nodos; no hay nada que escribir, ni siquiera cuando cambia una concesión DHCP.
 - **Todas las entidades habituales**: sensores, sensores binarios, interruptores, luces, persianas, ventiladores, cerraduras, sirenas, válvulas, botones, números, listas de opciones, textos, termostatos y aires acondicionados (tabla más abajo).
 - **Tiempo real**: los nodos envían sus cambios por una sesión que se mantiene abierta; a Gladys solo se envían los valores que han cambiado.
-- **Escenas**: inicie una escena cuando se activa un `event` de ESPHome (un doble clic, un timbre) o cuando un nodo se desconecta, y ejecute desde una escena las acciones declaradas en el YAML de un nodo (`api: actions:`).
+- **Escenas**: inicie una escena cuando se activa un `event` de ESPHome (un doble clic, un timbre) cuando un nodo llama a `homeassistant.event` o escanea una etiqueta RFID, o cuando un nodo se desconecta, y ejecute desde una escena las acciones declaradas en el YAML de un nodo (`api: actions:`).
 - **Resistente**: un nodo que estaba apagado al arrancar Gladys, o que la búsqueda no detectó, se reconecta por sí solo; se preservan las ranuras API de cada nodo.
 - **Cuatro idiomas**: inglés, francés, alemán y español, en Gladys y en la documentación.
 
@@ -32,7 +32,7 @@ flowchart LR
   I <-- "API nativa, TCP 6053, Noise" --> N1["Nodo salón<br/>ESP32 + mmWave"]
   I <-- "API nativa, TCP 6053, Noise" --> N2["Nodo garaje<br/>enchufe ESP8266"]
   N1 -. "mDNS _esphomelib._tcp" .-> G
-  I -. "event_fired, node_offline, node_online" .-> G
+  I -. "event_fired, node_event, tag_scanned, node_offline, node_online" .-> G
 ```
 
 De la búsqueda a un estado, un comando y una escena:
@@ -178,7 +178,7 @@ npm start
 index.js                     SDK wiring only: createApp(new GladysIntegration()) + connect
 src/
   app.js                     every handler (discovery, commands, scenes, device created)
-  events.js                  scene triggers: event_fired, node_offline, node_online
+  events.js                  scene triggers: event_fired, node_event, tag_scanned, node_offline, node_online
   config.js                  config normalization, per-node keys, manual nodes
   devices.js                 discovery, state batching, commands
   messages.js                user-facing messages, in en / fr / de / es

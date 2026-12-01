@@ -137,6 +137,9 @@ Der Port ist optional (standardmäßig 6053). Sobald er verbunden ist, meldet de
 - **ESPHome-Ereignis**: Eine `event`-Entität eines Knotens hat ausgelöst — eine Taste einmal, zweimal oder lange gedrückt, eine Türklingel, ein empfangener Fernbedienungscode. Filter: der Knoten (`esphome: name:`), die Entität (ihr `name:`) und der Ereignistyp (einer ihrer `event_types`); lassen Sie einen Filter leer, um alles zu akzeptieren. Variablen: `node`, `entity`, `entity_id`, `event_type`.
 - **ESPHome-Knoten offline**: Ein Knoten war eine Minute lang getrennt. Ein Neustart oder ein OTA-Update, das innerhalb der Minute abgeschlossen ist, löst nichts aus. Variablen: `node`, `address`.
 - **ESPHome-Knoten wieder online**: Ein als offline gemeldeter Knoten ist wieder verbunden. Variablen: `node`, `address`, `offline_minutes`.
+- **Ereignis eines ESPHome-Knotens**: Die YAML eines Knotens hat `homeassistant.event` aufgerufen. Filter: der Knoten und der Ereignisname (`event:`, zum Beispiel `esphome.button_pressed`). Variablen: `node`, `event`, `data` (die `data:` des Aufrufs, als JSON). `data_template:` enthält Home-Assistant-Vorlagen, die Gladys nicht auswertet: Verwenden Sie stattdessen `data:` mit Lambdas.
+- **ESPHome-Tag gescannt**: Ein RFID- oder NFC-Leser (`rc522`, `pn532` …) hat `homeassistant.tag_scanned` aufgerufen. Filter: der Knoten und die Tag-Kennung. Variablen: `node`, `tag_id`.
+- Aufrufe von `homeassistant.action` werden von Gladys nicht ausgeführt.
 
 Eine Ereignis-Entität, ausgelöst von einer Taste, die Einfach- und Doppelklick unterscheidet:
 
@@ -158,6 +161,16 @@ binary_sensor:
       - timing: [ON for at most 0.5s, OFF for at least 0.4s]
         then:
           - event.trigger: { id: button_event, event_type: single }
+```
+
+Ein RFID-Leser, dessen Tags eine Szene starten, so wie seine Dokumentation ihn für Home Assistant schreibt (nichts zu ändern):
+
+```yaml
+rc522_spi:
+  cs_pin: GPIO15
+  on_tag:
+    then:
+      - homeassistant.tag_scanned: !lambda 'return x;'
 ```
 
 ### Aktion „ESPHome-Aktion ausführen“

@@ -57,6 +57,10 @@ class FakeManager {
     this.connectionCallback = callback;
   }
 
+  onHomeAssistantCall(callback) {
+    this.homeAssistantCallback = callback;
+  }
+
   async connect(node, key) {
     this.usedKeys.push(key);
     if (!this.online) {
@@ -106,6 +110,11 @@ class FakeManager {
       this.states.set(entity.key, { entity, event });
     }
     this.stateCallback('salon', entity, event);
+  }
+
+  /** The YAML of the node calls Home Assistant. */
+  callHomeAssistant(call) {
+    this.homeAssistantCallback('salon', { data: {}, dataTemplate: {}, variables: {}, ...call });
   }
 
   /** The node drops or comes back. */
@@ -223,6 +232,103 @@ test('an ESPHome event fires event_fired with flat, declared data, and publishes
     assert.ok(declared.includes(field.key), `filter ${field.key} has its value in the event`);
   }
   assert.deepEqual(gladys.fake.states, []);
+  await app.shutdown();
+});
+
+/**
+ * Check that a fired scene event carries every declared variable, and a value
+ * for every filter field.
+ * @param {object} event - The fired event.
+ */
+function assertDeclared(event) {
+  const trigger = manifest.scene_triggers.find((entry) => entry.key === event.key);
+  const declared = trigger.variables.map((variable) => variable.key);
+  assert.deepEqual(Object.keys(event.data).sort(), [...declared].sort());
+  for (const field of trigger.fields) {
+    assert.ok(declared.includes(field.key), `filter ${field.key} has its value in the event`);
+  }
+}
+
+test('homeassistant.event fires node_event with its data as JSON', async () => {
+  const { gladys, manager, app } = await start();
+  manager.callHomeAssistant({
+    service: 'esphome.button_pressed',
+    isEvent: true,
+    data: { button: '1', clicks: '2' },
+    dataTemplate: { room: '{{ states("sensor.x") }}' },
+  });
+  await settle(20);
+  assert.deepEqual(gladys.fake.sceneEvents, [
+    {
+      key: 'node_event',
+      data: {
+        node: 'salon',
+        event: 'esphome.button_pressed',
+        data: '{"button":"1","clicks":"2"}',
+      },
+    },
+  ]);
+  assertDeclared(gladys.fake.sceneEvents[0]);
+  await app.shutdown();
+});
+
+test('homeassistant.tag_scanned fires tag_scanned, never node_event', async () => {
+  const { gladys, manager, app } = await start();
+  manager.callHomeAssistant({
+    service: 'esphome.tag_scanned',
+    isEvent: true,
+    data: { tag_id: '74-10-37-94' },
+  });
+  // A tag scan without its identifier has nothing to match.
+  manager.callHomeAssistant({ service: 'esphome.tag_scanned', isEvent: true });
+  await settle(20);
+  assert.deepEqual(gladys.fake.sceneEvents, [
+    { key: 'tag_scanned', data: { node: 'salon', tag_id: '74-10-37-94' } },
+  ]);
+  assertDeclared(gladys.fake.sceneEvents[0]);
+  await app.shutdown();
+});
+
+test('homeassistant.action fires nothing: Gladys does not run Home Assistant actions', async () => {
+  const { gladys, manager, app } = await start();
+  manager.callHomeAssistant({
+    service: 'notify.mobile_app',
+    isEvent: false,
+    data: { message: 'Door open' },
+  });
+  await settle(20);
+  assert.deepEqual(gladys.fake.sceneEvents, []);
+  await app.shutdown();
+});
+
+test('node_event data over 1000 characters is replaced by an empty object', async () => {
+  const { gladys, manager, app } = await start();
+  manager.callHomeAssistant({
+    service: 'esphome.dump',
+    isEvent: true,
+    data: { payload: 'x'.repeat(1200) },
+  });
+  await settle(20);
+  assert.equal(gladys.fake.sceneEvents[0].data.data, '{}');
+  await app.shutdown();
+});
+
+test('a node event right after a scene action on that node fires nothing', async () => {
+  const { gladys, manager, app } = await start();
+  const ack = await gladys.fake.sceneAction('run_action', {
+    node: 'salon',
+    action: 'beep',
+    arguments: '{"times": 1}',
+  });
+  assert.equal(ack.success, true);
+  manager.callHomeAssistant({ service: 'esphome.beeped', isEvent: true });
+  await settle(150);
+  manager.callHomeAssistant({ service: 'esphome.beeped', isEvent: true });
+  await settle(20);
+  assert.deepEqual(
+    gladys.fake.sceneEvents.map((event) => event.data.event),
+    ['esphome.beeped'],
+  );
   await app.shutdown();
 });
 
@@ -392,8 +498,10 @@ test('every scene trigger and action of the manifest has its handler', async () 
   const { app } = await start();
   assert.deepEqual(manifest.scene_triggers.map((trigger) => trigger.key).sort(), [
     'event_fired',
+    'node_event',
     'node_offline',
     'node_online',
+    'tag_scanned',
   ]);
   assert.deepEqual(
     manifest.scene_actions.map((action) => action.key),

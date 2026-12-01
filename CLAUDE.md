@@ -35,7 +35,8 @@ npx github:GladysAssistant/integration-store . --skip-image-check
 index.js                      SDK wiring only: createApp(new GladysIntegration()) + connect
 src/app.js                    every handler, registered before connect(); the tests drive
                               it with the fake Gladys of the SDK (test/app.test.js)
-src/events.js                 scene triggers event_fired, node_offline, node_online
+src/events.js                 scene triggers event_fired, node_event, tag_scanned,
+                              node_offline, node_online
 src/devices.js                discovery, state batching (publishChangedStates), commands
 src/config.js                 config normalization, per-node keys, manual nodes
 src/nodeKeys.js               per-node keys set by the action buttons (setConfig node_keys)
@@ -52,9 +53,9 @@ src/esphome/actions.js        user-defined actions (`api: actions:`): typed argu
 - **Forever fields**: device and feature external ids
   (`ext:<selector>:esphome:<node>[:<type>-<objectId>:<key>]`), and for each
   feature its `category`, `type`, `unit`, `min`, `max`; the `config_schema`
-  and action keys; the scene trigger keys (`event_fired`, `node_offline`,
-  `node_online`), their fields and variables; the scene action `run_action`,
-  its fields and outputs. `test/structure.test.js` checks the discovery
+  and action keys; the scene trigger keys (`event_fired`, `node_event`,
+  `tag_scanned`, `node_offline`, `node_online`), their fields and variables;
+  the scene action `run_action`, its fields and outputs. `test/structure.test.js` checks the discovery
   against `test/fixtures/discovery.baseline.json` and the manifest against
   `test/fixtures/manifest.baseline.json` (v1.1.0). A change needs an entry in
   its `ALLOWED_CHANGES` with the migration, in the changelog, the docs and the

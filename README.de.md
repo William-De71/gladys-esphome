@@ -18,7 +18,7 @@ Externe [Gladys Assistant](https://gladysassistant.com)-Integration für **ESPHo
 - **Automatische Suche**: Gladys schneidet die mDNS-Ankündigungen der Knoten mit; nichts einzugeben, auch wenn sich eine DHCP-Zuweisung ändert.
 - **Alle gängigen Entitäten**: Sensoren, Binärsensoren, Schalter, Lampen, Rollläden, Ventilatoren, Schlösser, Sirenen, Ventile, Taster, Zahlenwerte, Auswahllisten, Texte, Thermostate und Klimaanlagen (Tabelle unten).
 - **Echtzeit**: Die Knoten senden ihre Änderungen über eine offen gehaltene Sitzung; nur die geänderten Werte werden an Gladys übermittelt.
-- **Szenen**: Starten Sie eine Szene, wenn ein ESPHome-`event` auslöst (ein Doppelklick, eine Türklingel) oder wenn ein Knoten offline geht, und führen Sie aus einer Szene die in der YAML eines Knotens angegebenen Aktionen (`api: actions:`) aus.
+- **Szenen**: Starten Sie eine Szene, wenn ein ESPHome-`event` auslöst (ein Doppelklick, eine Türklingel) wenn ein Knoten `homeassistant.event` aufruft oder einen RFID-Tag scannt, oder wenn ein Knoten offline geht, und führen Sie aus einer Szene die in der YAML eines Knotens angegebenen Aktionen (`api: actions:`) aus.
 - **Robust**: Ein Knoten, der beim Start von Gladys ausgeschaltet war oder den die Suche übersehen hat, wird von selbst neu verbunden; die API-Slots jedes Knotens werden geschont.
 - **Vier Sprachen**: Englisch, Französisch, Deutsch und Spanisch, in Gladys und in der Dokumentation.
 
@@ -32,7 +32,7 @@ flowchart LR
   I <-- "native API, TCP 6053, Noise" --> N1["Knoten salon<br/>ESP32 + mmWave"]
   I <-- "native API, TCP 6053, Noise" --> N2["Knoten garage<br/>ESP8266-Steckdose"]
   N1 -. "mDNS _esphomelib._tcp" .-> G
-  I -. "event_fired, node_offline, node_online" .-> G
+  I -. "event_fired, node_event, tag_scanned, node_offline, node_online" .-> G
 ```
 
 Von der Suche zu einem Zustand, einem Befehl und einer Szene:
@@ -178,7 +178,7 @@ npm start
 index.js                     SDK wiring only: createApp(new GladysIntegration()) + connect
 src/
   app.js                     every handler (discovery, commands, scenes, device created)
-  events.js                  scene triggers: event_fired, node_offline, node_online
+  events.js                  scene triggers: event_fired, node_event, tag_scanned, node_offline, node_online
   config.js                  config normalization, per-node keys, manual nodes
   devices.js                 discovery, state batching, commands
   messages.js                user-facing messages, in en / fr / de / es

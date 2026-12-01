@@ -102,6 +102,11 @@ export function createApp(gladys, options = {}) {
     publishState(nodeName, entity, event);
   });
 
+  // --- Home Assistant calls of the YAML: events and tag scans -----------------
+  manager.onHomeAssistantCall((nodeName, call) => {
+    sceneEvents.homeAssistantCall(nodeName, call);
+  });
+
   // --- Reachability: a node connects or drops --------------------------------
   manager.onConnectionChange((nodeName, connected) => {
     logger.info(`ESPHome node "${nodeName}" is ${connected ? 'connected' : 'disconnected'}`);

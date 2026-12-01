@@ -169,3 +169,34 @@ test('only the latest state of each entity is kept, and never an event', () => {
     { entity: relay, event: { key: 1, state: false } },
   ]);
 });
+
+test('the Home Assistant calls of a node are subscribed and relayed under its current name', () => {
+  const manager = new EsphomeManager();
+  const handlers = {};
+  let subscribed = 0;
+  const client = {
+    on: (name, handler) => (handlers[name] = handler),
+    homeAssistant: { subscribeServices: () => subscribed++ },
+  };
+  const calls = [];
+  manager.onHomeAssistantCall((node, call) => calls.push({ node, service: call.service }));
+  let name = '192.168.1.42';
+  manager.listenToHomeAssistant(client, () => name);
+  assert.equal(subscribed, 1, 'the firmware only sends them to a subscribed client');
+  name = 'salon';
+  handlers.homeassistantService({ service: 'esphome.tag_scanned', isEvent: true });
+  assert.deepEqual(calls, [{ node: 'salon', service: 'esphome.tag_scanned' }]);
+});
+
+test('a failed Home Assistant subscription does not break the connection', () => {
+  const manager = new EsphomeManager();
+  const client = {
+    on: () => {},
+    homeAssistant: {
+      subscribeServices: () => {
+        throw new Error('socket closed');
+      },
+    },
+  };
+  assert.doesNotThrow(() => manager.listenToHomeAssistant(client, () => 'salon'));
+});
