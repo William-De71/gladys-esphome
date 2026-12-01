@@ -464,10 +464,10 @@
         "es": "Nodo ESPHome desconectado"
       },
       "description": {
-        "en": "A node stayed disconnected for one minute. A reboot or an OTA update that is over within the minute fires nothing.",
-        "fr": "Un nœud est resté déconnecté pendant une minute. Un redémarrage ou une mise à jour OTA terminés dans la minute ne déclenchent rien.",
-        "de": "Ein Knoten war eine Minute lang getrennt. Ein Neustart oder ein OTA-Update, das innerhalb der Minute abgeschlossen ist, löst nichts aus.",
-        "es": "Un nodo ha permanecido desconectado durante un minuto. Un reinicio o una actualización OTA que terminan en ese minuto no activan nada."
+        "en": "A node stayed disconnected for one minute. A reboot or an OTA update that is over within the minute fires nothing. A node with `deep_sleep:` in its YAML never fires it: it drops its session on every sleep cycle, and stays shown as reachable between two wake-ups.",
+        "fr": "Un nœud est resté déconnecté pendant une minute. Un redémarrage ou une mise à jour OTA terminés dans la minute ne déclenchent rien. Un nœud ayant `deep_sleep:` dans son YAML ne le déclenche jamais : il coupe sa session à chaque cycle de veille, et reste affiché joignable entre deux réveils.",
+        "de": "Ein Knoten war eine Minute lang getrennt. Ein Neustart oder ein OTA-Update, das innerhalb der Minute abgeschlossen ist, löst nichts aus. Ein Knoten mit `deep_sleep:` in seiner YAML löst ihn nie aus: Er beendet seine Sitzung bei jedem Schlafzyklus und bleibt zwischen zwei Aufwachphasen als erreichbar angezeigt.",
+        "es": "Un nodo ha permanecido desconectado durante un minuto. Un reinicio o una actualización OTA que terminan en ese minuto no activan nada. Un nodo con `deep_sleep:` en su YAML nunca lo activa: cierra su sesión en cada ciclo de reposo y sigue mostrándose accesible entre dos despertares."
       },
       "fields": [
         {

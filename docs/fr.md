@@ -135,7 +135,7 @@ Le port est facultatif (6053 par défaut). Une fois connecté, le nœud annonce 
 ### Déclencheurs
 
 - **Événement ESPHome** : une entité `event` d'un nœud s'est déclenchée — un bouton cliqué une ou deux fois ou maintenu, une sonnette, un code de télécommande reçu. Filtres : le nœud (`esphome: name:`), l'entité (son `name:`) et le type d'événement (un de ses `event_types`) ; laissez un filtre vide pour tout accepter. Variables : `node`, `entity`, `entity_id`, `event_type`.
-- **Nœud ESPHome hors ligne** : un nœud est resté déconnecté pendant une minute. Un redémarrage ou une mise à jour OTA terminés dans la minute ne déclenchent rien. Variables : `node`, `address`.
+- **Nœud ESPHome hors ligne** : un nœud est resté déconnecté pendant une minute. Un redémarrage ou une mise à jour OTA terminés dans la minute ne déclenchent rien. Un nœud ayant `deep_sleep:` dans son YAML ne le déclenche jamais : il coupe sa session à chaque cycle de veille, et reste affiché joignable entre deux réveils. Variables : `node`, `address`.
 - **Nœud ESPHome de retour en ligne** : un nœud signalé hors ligne est de nouveau connecté. Variables : `node`, `address`, `offline_minutes`.
 - **Événement d'un nœud ESPHome** : le YAML d'un nœud a appelé `homeassistant.event`. Filtres : le nœud et le nom de l'événement (`event:`, par exemple `esphome.button_pressed`). Variables : `node`, `event`, `data` (les `data:` de l'appel, en JSON). `data_template:` contient des modèles Home Assistant que Gladys n'interprète pas : utilisez plutôt `data:` avec des lambdas.
 - **Badge scanné sur ESPHome** : un lecteur RFID ou NFC (`rc522`, `pn532`…) a appelé `homeassistant.tag_scanned`. Filtres : le nœud et l'identifiant du badge. Variables : `node`, `tag_id`.

@@ -108,8 +108,20 @@ export function createApp(gladys, options = {}) {
   });
 
   // --- Reachability: a node connects or drops --------------------------------
+  // A deep-sleep node drops its session on every sleep cycle, by design: its
+  // disconnection is neither an outage to show nor a scene trigger, as in Home
+  // Assistant, which keeps its entities available while it sleeps.
   manager.onConnectionChange((nodeName, connected) => {
-    logger.info(`ESPHome node "${nodeName}" is ${connected ? 'connected' : 'disconnected'}`);
+    const sleeper = manager.isDeepSleep(nodeName);
+    const message = `ESPHome node "${nodeName}" is ${connected ? 'connected' : 'disconnected'}`;
+    if (sleeper) {
+      logger.debug(`${message} (deep sleep)`);
+      if (!connected) {
+        return;
+      }
+    } else {
+      logger.info(message);
+    }
     publishNodeTransport(gladys, nodeName, connected).catch(() => {});
     sceneEvents.connectionChange(nodeName, connected, addressOf(nodeName));
   });
@@ -195,7 +207,11 @@ export function createApp(gladys, options = {}) {
     const states = manager.lastStatesOf(nodeName);
     logger.info(`Device "${device.name}" saved: publishing its ${states.length} known state(s)`);
     await Promise.all(states.map(({ entity, event }) => publishState(nodeName, entity, event)));
-    await publishNodeTransport(gladys, nodeName, Boolean(manager.getClient(nodeName)));
+    await publishNodeTransport(
+      gladys,
+      nodeName,
+      Boolean(manager.getClient(nodeName)) || manager.isDeepSleep(nodeName),
+    );
   }
 
   /**

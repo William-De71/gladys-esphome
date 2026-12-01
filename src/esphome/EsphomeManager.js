@@ -90,6 +90,25 @@ export class EsphomeManager {
     this.connectionCallback = null;
     /** @type {Function|null} */
     this.homeAssistantCallback = null;
+    /**
+     * Nodes that announced `deep_sleep:` in their YAML, by lower-cased name.
+     * Kept when the session closes: the client forgets its device info on
+     * disconnect, which is precisely when we need to know the node sleeps.
+     * @type {Set<string>}
+     */
+    this.deepSleepNodes = new Set();
+  }
+
+  /**
+   * Whether a node sleeps between its sessions (`deep_sleep:` in its YAML), as
+   * it announced in its last session.
+   * @param {string} nodeName - The ESPHome node name.
+   * @returns {boolean} True for a deep-sleep node.
+   * @example
+   * manager.isDeepSleep('jardin');
+   */
+  isDeepSleep(nodeName) {
+    return this.deepSleepNodes.has(String(nodeName).toLowerCase());
   }
 
   /**
@@ -344,6 +363,9 @@ export class EsphomeManager {
       this.lastStates.set(to, states);
       this.lastStates.delete(from);
     }
+    if (this.deepSleepNodes.delete(from)) {
+      this.deepSleepNodes.add(to);
+    }
     const modes = this.resumeModes.get(from);
     if (modes) {
       this.resumeModes.set(to, modes);
@@ -369,6 +391,14 @@ export class EsphomeManager {
     const client = this.clients.get(key);
     if (!client) {
       return;
+    }
+    const info = typeof client.deviceInfo === 'function' ? client.deviceInfo() : null;
+    if (info) {
+      if (info.hasDeepSleep) {
+        this.deepSleepNodes.add(key);
+      } else {
+        this.deepSleepNodes.delete(key);
+      }
     }
     const index = new Map();
     // `getEntitiesWithIds()` stamps the branded `${type}-${objectId}` id into

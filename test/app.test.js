@@ -47,6 +47,11 @@ class FakeManager {
     this.ran = [];
     this.online = true;
     this.usedKeys = [];
+    this.sleeps = false;
+  }
+
+  isDeepSleep() {
+    return this.sleeps;
   }
 
   onState(callback) {
@@ -328,6 +333,24 @@ test('a node event right after a scene action on that node fires nothing', async
   assert.deepEqual(
     gladys.fake.sceneEvents.map((event) => event.data.event),
     ['esphome.beeped'],
+  );
+  await app.shutdown();
+});
+
+test('a deep-sleep node going to sleep is neither unreachable nor offline', async () => {
+  const { gladys, manager, app } = await start();
+  await gladys.fake.deviceCreated(createdDevice(gladys));
+  manager.sleeps = true;
+  const transports = gladys.fake.transports.length;
+  manager.drop();
+  await settle(120);
+  manager.back();
+  await settle(20);
+  assert.deepEqual(gladys.fake.sceneEvents, []);
+  assert.deepEqual(
+    gladys.fake.transports.slice(transports).map((entry) => entry.transport),
+    ['local'],
+    'no unreachable badge between two wake-ups',
   );
   await app.shutdown();
 });

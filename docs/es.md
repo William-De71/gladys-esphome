@@ -135,7 +135,7 @@ El puerto es opcional (6053 por defecto). Una vez conectado, el nodo anuncia él
 ### Disparadores
 
 - **Evento de ESPHome**: una entidad `event` de un nodo se ha activado: un botón pulsado una o dos veces o mantenido, un timbre, un código de mando recibido. Filtros: el nodo (`esphome: name:`), la entidad (su `name:`) y el tipo de evento (uno de sus `event_types`); deje un filtro vacío para aceptarlo todo. Variables: `node`, `entity`, `entity_id`, `event_type`.
-- **Nodo ESPHome desconectado**: un nodo ha permanecido desconectado durante un minuto. Un reinicio o una actualización OTA que terminan en ese minuto no activan nada. Variables: `node`, `address`.
+- **Nodo ESPHome desconectado**: un nodo ha permanecido desconectado durante un minuto. Un reinicio o una actualización OTA que terminan en ese minuto no activan nada. Un nodo con `deep_sleep:` en su YAML nunca lo activa: cierra su sesión en cada ciclo de reposo y sigue mostrándose accesible entre dos despertares. Variables: `node`, `address`.
 - **Nodo ESPHome conectado de nuevo**: un nodo notificado como desconectado vuelve a estar conectado. Variables: `node`, `address`, `offline_minutes`.
 - **Evento de un nodo ESPHome**: el YAML de un nodo ha llamado a `homeassistant.event`. Filtros: el nodo y el nombre del evento (`event:`, por ejemplo `esphome.button_pressed`). Variables: `node`, `event`, `data` (los `data:` de la llamada, en JSON). `data_template:` contiene plantillas de Home Assistant que Gladys no interpreta: use `data:` con lambdas en su lugar.
 - **Etiqueta escaneada en ESPHome**: un lector RFID o NFC (`rc522`, `pn532`…) ha llamado a `homeassistant.tag_scanned`. Filtros: el nodo y el identificador de la etiqueta. Variables: `node`, `tag_id`.

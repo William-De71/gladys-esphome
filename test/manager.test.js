@@ -200,3 +200,21 @@ test('a failed Home Assistant subscription does not break the connection', () =>
   };
   assert.doesNotThrow(() => manager.listenToHomeAssistant(client, () => 'salon'));
 });
+
+test('a deep-sleep node is remembered across its sleep and its rename', () => {
+  // The client forgets its device info on disconnect: the manager keeps it.
+  const manager = new EsphomeManager();
+  const client = attach(manager, '192.168.1.42');
+  client.deviceInfo = () => ({ name: 'jardin', hasDeepSleep: true });
+  manager.indexEntities('192.168.1.42');
+  manager.rename('192.168.1.42', 'jardin');
+  client.deviceInfo = () => null;
+  manager.indexEntities('jardin');
+  assert.equal(manager.isDeepSleep('Jardin'), true);
+  assert.equal(manager.isDeepSleep('192.168.1.42'), false);
+
+  // Reflashed without deep_sleep: it is a regular node again.
+  client.deviceInfo = () => ({ name: 'jardin', hasDeepSleep: false });
+  manager.indexEntities('jardin');
+  assert.equal(manager.isDeepSleep('jardin'), false);
+});
