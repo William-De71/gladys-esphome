@@ -8,24 +8,24 @@ This integration controls your **ESPHome** devices (ESP32, ESP8266) from Gladys 
 
 Unlike an off-the-shelf device, an ESPHome node exposes exactly what **you** declared in its YAML file. The integration therefore adapts to whatever each node announces:
 
-| ESPHome component | What you get in Gladys                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| `sensor`          | Numeric sensor (temperature, humidity, power, battery…)                                |
-| `binary_sensor`   | Binary sensor (motion, opening, presence, leak, smoke…)                                |
-| `text_sensor`     | Text sensor (read-only)                                                                |
-| `text`            | Writable text: send a message to a node (display)                                      |
-| `switch`          | Switch (on/off)                                                                        |
-| `light`           | Light: on/off, brightness, color, color temperature                                    |
-| `cover`           | Cover or curtain: open, close, stop, position                                          |
-| `fan`             | Fan: on/off and speed                                                                  |
-| `lock`            | Lock: lock / unlock                                                                    |
-| `siren`           | Siren: on / off                                                                        |
-| `valve`           | Valve: open / closed                                                                   |
-| `button`          | Push button                                                                            |
-| `number`          | Writable numeric setting (slider)                                                      |
-| `select`          | List of choices declared in the YAML (`options:`): pick one                            |
-| `climate`         | Thermostat or air conditioner: setpoint, measured temperature, power, mode, fan, swing |
-| `event`           | No feature: the scene trigger "ESPHome event"                                          |
+| ESPHome component | What you get in Gladys                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `sensor`          | Numeric sensor (temperature, humidity, power, battery…)                                       |
+| `binary_sensor`   | Binary sensor (motion, opening, presence, leak, smoke…)                                       |
+| `text_sensor`     | Text sensor (read-only)                                                                       |
+| `text`            | Writable text: send a message to a node (display)                                             |
+| `switch`          | Switch (on/off)                                                                               |
+| `light`           | Light: on/off, brightness, color, color temperature                                           |
+| `cover`           | Cover or curtain: open, close, stop, position                                                 |
+| `fan`             | Fan: on/off, speed, oscillation, direction and presets (list of choices)                      |
+| `lock`            | Lock: lock / unlock                                                                           |
+| `siren`           | Siren: on / off                                                                               |
+| `valve`           | Valve: open / closed                                                                          |
+| `button`          | Push button                                                                                   |
+| `number`          | Writable numeric setting (slider)                                                             |
+| `select`          | List of choices declared in the YAML (`options:`): pick one                                   |
+| `climate`         | Thermostat or air conditioner: setpoint, measured temperature, power, mode, fan, swing        |
+| `event`           | The scene trigger "ESPHome event"; with `device_class: doorbell`, also a doorbell (last ring) |
 
 Types Gladys has no equivalent for (`media_player`, `camera`, `date`…) are simply left out of discovery. An `energy` sensor (in kWh or Wh) is a cumulative index: Gladys computes the consumption and its cost from it.
 

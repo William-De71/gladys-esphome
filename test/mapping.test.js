@@ -330,6 +330,8 @@ test('every category/type pair the mapping can emit exists in the Gladys front',
     'curtain/state',
     'curtain/position',
     'fan/speed',
+    'fan/rock-setting',
+    'fan/airflow-direction',
     'thermostat/target-temperature',
     'air-conditioning/binary',
     'air-conditioning/mode',
@@ -345,6 +347,7 @@ test('every category/type pair the mapping can emit exists in the Gladys front',
     'o3-sensor/decimal',
     'so2-sensor/decimal',
     'siren/binary',
+    'doorbell/ring',
     'unknown/unknown',
   ]);
 
@@ -379,6 +382,12 @@ test('every category/type pair the mapping can emit exists in the Gladys front',
     { type: 'cover', deviceClass: 'curtain', supportsPosition: true },
     { type: 'lock' },
     { type: 'fan', supportsSpeed: true },
+    {
+      type: 'fan',
+      supportsOscillation: true,
+      supportsDirection: true,
+      supportedPresetModes: ['Sleep'],
+    },
     { type: 'climate', supportsCurrentTemperature: true },
     {
       type: 'climate',
@@ -389,6 +398,7 @@ test('every category/type pair the mapping can emit exists in the Gladys front',
     { type: 'select', options: ['Low', 'High'] },
     { type: 'number' },
     { type: 'siren' },
+    { type: 'event', deviceClass: 'doorbell', eventTypes: ['ring'] },
     { type: 'valve' },
   ];
 
@@ -544,4 +554,52 @@ test('the units Home Assistant documents that Gladys also knows are mapped', () 
     assert.ok(gladysUnit, `${unit}: the SDK knows its Gladys unit`);
     assert.equal(mapUnit(unit), gladysUnit, unit);
   }
+});
+
+test('a fan gets its oscillation, direction and presets when the firmware supports them', () => {
+  const features = describeEntity({
+    type: 'fan',
+    supportsSpeed: true,
+    supportedSpeedCount: 3,
+    supportsOscillation: true,
+    supportsDirection: true,
+    supportedPresetModes: ['Sleep', 'Turbo'],
+  });
+  assert.deepEqual(
+    features.map((feature) => `${feature.key}:${feature.category}/${feature.type}`),
+    [
+      'state:switch/binary',
+      'speed:fan/speed',
+      'oscillating:fan/rock-setting',
+      'direction:fan/airflow-direction',
+      'preset_mode:text/select',
+    ],
+  );
+  const oscillating = features.find((feature) => feature.key === 'oscillating');
+  assert.deepEqual([oscillating.min, oscillating.max], [0, 1], 'OFF or LEFT_RIGHT only');
+  assert.deepEqual(features.at(-1).supportedOptions, [
+    { value: 'Sleep', label: 'Sleep' },
+    { value: 'Turbo', label: 'Turbo' },
+  ]);
+  // A plain on/off fan keeps its single feature.
+  assert.deepEqual(
+    describeEntity({ type: 'fan' }).map((feature) => feature.key),
+    ['state'],
+  );
+});
+
+test('a doorbell event gets a read-only ring feature, any other event none', () => {
+  assert.deepEqual(describeEntity({ type: 'event', deviceClass: 'doorbell' }), [
+    {
+      key: 'ring',
+      readOnly: true,
+      keepHistory: true,
+      category: 'doorbell',
+      type: 'ring',
+      min: 0,
+      max: 1,
+    },
+  ]);
+  assert.deepEqual(describeEntity({ type: 'event', deviceClass: 'button' }), []);
+  assert.deepEqual(describeEntity({ type: 'event' }), []);
 });

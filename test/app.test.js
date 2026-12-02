@@ -34,6 +34,15 @@ const BUTTON = {
   name: 'Button',
   eventTypes: ['single', 'double'],
 };
+const DOORBELL = {
+  key: 4,
+  type: 'event',
+  objectId: 'doorbell',
+  id: 'event-doorbell',
+  name: 'Doorbell',
+  deviceClass: 'doorbell',
+  eventTypes: ['ring'],
+};
 const BEEP = { key: 10, name: 'beep', args: [{ name: 'times', type: 1 }] };
 
 /**
@@ -84,7 +93,7 @@ class FakeManager {
   }
 
   listEntities(name) {
-    return this.getClient(name) ? [RELAY, TEMPERATURE, BUTTON] : [];
+    return this.getClient(name) ? [RELAY, TEMPERATURE, BUTTON, DOORBELL] : [];
   }
 
   lastStatesOf() {
@@ -176,6 +185,7 @@ test('the node found by the scan is published, and the integration reports itsel
     [
       'ext:ext-esphome:esphome:salon:switch-relay:state',
       'ext:ext-esphome:esphome:salon:sensor-temperature:state',
+      'ext:ext-esphome:esphome:salon:event-doorbell:ring',
     ],
   );
   assert.deepEqual(gladys.fake.connectionStatus, { connected: true });
@@ -431,6 +441,24 @@ test('a connected node or a sleeping one is never looked up', async () => {
   clock += ADDRESS_CHECK_AFTER_MS;
   assert.equal(await app.followMovedNodes(), 0, 'asleep');
   assert.equal(scans.count, 0);
+  await app.shutdown();
+});
+
+test('each doorbell ring is a 1 -> 0 pulse on its feature, and still a scene event', async () => {
+  const { gladys, manager, app } = await start();
+  await gladys.fake.deviceCreated(createdDevice(gladys));
+  manager.push(DOORBELL, { key: 4, eventType: 'ring' });
+  await settle();
+  manager.push(DOORBELL, { key: 4, eventType: 'ring' });
+  await settle();
+  const values = gladys.fake.states
+    .filter((state) => state.device_feature_external_id.endsWith('event-doorbell:ring'))
+    .map((state) => state.state);
+  assert.deepEqual(values, [1, 0, 1, 0]);
+  assert.deepEqual(
+    gladys.fake.sceneEvents.map((event) => event.data.event_type),
+    ['ring', 'ring'],
+  );
   await app.shutdown();
 });
 

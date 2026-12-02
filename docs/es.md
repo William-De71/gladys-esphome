@@ -8,24 +8,24 @@ Esta integración permite controlar sus dispositivos **ESPHome** (ESP32, ESP8266
 
 A diferencia de un aparato comercial, un nodo ESPHome expone exactamente lo que **usted** ha declarado en su archivo YAML. Por eso la integración se adapta a lo que anuncia cada nodo:
 
-| Componente ESPHome | Lo que obtiene en Gladys                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| `sensor`           | Sensor numérico (temperatura, humedad, potencia, batería…)                                             |
-| `binary_sensor`    | Sensor binario (movimiento, apertura, presencia, fuga, humo…)                                          |
-| `text_sensor`      | Sensor de texto (solo lectura)                                                                         |
-| `text`             | Texto editable: enviar un mensaje al nodo (pantalla)                                                   |
-| `switch`           | Interruptor (encendido/apagado)                                                                        |
-| `light`            | Lámpara: encendido/apagado, brillo, color, temperatura de color                                        |
-| `cover`            | Persiana o cortina: abrir, cerrar, detener, posición                                                   |
-| `fan`              | Ventilador: encendido/apagado y velocidad                                                              |
-| `lock`             | Cerradura: bloquear / desbloquear                                                                      |
-| `siren`            | Sirena: encendida / apagada                                                                            |
-| `valve`            | Válvula: abierta / cerrada                                                                             |
-| `button`           | Pulsador                                                                                               |
-| `number`           | Ajuste numérico editable (control deslizante)                                                          |
-| `select`           | Lista de opciones declarada en el YAML (`options:`): elegir una                                        |
-| `climate`          | Termostato o aire acondicionado: consigna, temperatura medida, encendido, modo, ventilador, oscilación |
-| `event`            | Ninguna funcionalidad: el disparador de escena «Evento de ESPHome»                                     |
+| Componente ESPHome | Lo que obtiene en Gladys                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `sensor`           | Sensor numérico (temperatura, humedad, potencia, batería…)                                                     |
+| `binary_sensor`    | Sensor binario (movimiento, apertura, presencia, fuga, humo…)                                                  |
+| `text_sensor`      | Sensor de texto (solo lectura)                                                                                 |
+| `text`             | Texto editable: enviar un mensaje al nodo (pantalla)                                                           |
+| `switch`           | Interruptor (encendido/apagado)                                                                                |
+| `light`            | Lámpara: encendido/apagado, brillo, color, temperatura de color                                                |
+| `cover`            | Persiana o cortina: abrir, cerrar, detener, posición                                                           |
+| `fan`              | Ventilador: encendido/apagado, velocidad, oscilación, sentido de giro y preajustes (lista de opciones)         |
+| `lock`             | Cerradura: bloquear / desbloquear                                                                              |
+| `siren`            | Sirena: encendida / apagada                                                                                    |
+| `valve`            | Válvula: abierta / cerrada                                                                                     |
+| `button`           | Pulsador                                                                                                       |
+| `number`           | Ajuste numérico editable (control deslizante)                                                                  |
+| `select`           | Lista de opciones declarada en el YAML (`options:`): elegir una                                                |
+| `climate`          | Termostato o aire acondicionado: consigna, temperatura medida, encendido, modo, ventilador, oscilación         |
+| `event`            | El disparador de escena «Evento de ESPHome»; con `device_class: doorbell`, también un timbre (último timbrazo) |
 
 Los tipos que no tienen equivalente en Gladys (`media_player`, `camera`, `date`…) simplemente se omiten en la búsqueda. Un sensor `energy` (en kWh o Wh) es un índice acumulado: Gladys calcula a partir de él el consumo y su coste.
 

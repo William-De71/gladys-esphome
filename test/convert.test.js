@@ -309,3 +309,32 @@ test('a text feature round-trips: what is written reads back identically', () =>
   // The node echoes its new state back on the same `state` field.
   assert.deepEqual(readState(text, { state: command.state }), { text: message });
 });
+
+test('fan oscillation, direction and preset are read and written both ways', () => {
+  const fan = {
+    type: 'fan',
+    key: 9,
+    state: true,
+    oscillating: true,
+    direction: 1,
+    presetMode: 'Sleep',
+  };
+  assert.equal(readState({ key: 'oscillating' }, fan), 1);
+  assert.equal(readState({ key: 'direction' }, fan), 1);
+  assert.deepEqual(readState({ key: 'preset_mode' }, fan), { text: 'Sleep' });
+  // Protobuf leaves out false / FORWARD / '': still a reading, except the preset.
+  const bare = { type: 'fan', key: 9, state: true };
+  assert.equal(readState({ key: 'oscillating' }, bare), 0);
+  assert.equal(readState({ key: 'direction' }, bare), 0);
+  assert.equal(readState({ key: 'preset_mode' }, bare), undefined);
+
+  assert.deepEqual(writeCommand({ key: 'oscillating' }, 1), { oscillating: true });
+  assert.deepEqual(writeCommand({ key: 'oscillating' }, 0), { oscillating: false });
+  assert.deepEqual(writeCommand({ key: 'direction' }, 1), { direction: 'reverse' });
+  assert.deepEqual(writeCommand({ key: 'direction' }, 0), { direction: 'forward' });
+  assert.deepEqual(
+    writeCommand({ key: 'preset_mode', category: 'text', type: 'select' }, 'Turbo'),
+    { presetMode: 'Turbo' },
+  );
+  assert.equal(writeCommand({ key: 'preset_mode' }, ''), null);
+});

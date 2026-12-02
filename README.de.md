@@ -63,24 +63,24 @@ sequenceDiagram
 
 ## Unterstützte Entitäten
 
-| ESPHome-Entität | Unterstützung in Gladys                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `sensor`        | Numerischer Sensor, eingeordnet nach seiner `device_class` — oder seiner Form                    |
-| `binary_sensor` | Binärsensor (Bewegung, Anwesenheit, Öffnung, Leck, Rauch…), nach `device_class`                  |
-| `text_sensor`   | Textfunktion (nur lesend)                                                                        |
-| `text`          | Beschreibbarer Text: eine Nachricht an einen Knoten (ein E-Paper- oder OLED-`display:`)          |
-| `switch`        | Binärer Schalter                                                                                 |
-| `light`         | Ein/aus, Helligkeit, Farbe, Farbtemperatur — soweit die Farbmodi es zulassen                     |
-| `cover`         | Zustand (öffnen/schließen/stoppen) + Position; Vorhang oder Rollladen nach `device_class`        |
-| `fan`           | Ein/aus + Geschwindigkeit, skaliert auf die von der Firmware angegebenen Stufen                  |
-| `lock`          | Verriegeln / entriegeln; blockierte und laufende Zustände werden nicht als „entriegelt“ gemeldet |
-| `siren`         | Ein / aus                                                                                        |
-| `valve`         | Offen / geschlossen                                                                              |
-| `button`        | Drücken                                                                                          |
-| `number`        | Beschreibbarer Wert, begrenzt durch `min_value` / `max_value` der YAML                           |
-| `select`        | Auswahl aus den `options:` der YAML                                                              |
-| `climate`       | Sollwert, aktuelle Temperatur, Ein/Aus, Modus, Lüfter, Schwenken (Klimaanlage)                   |
-| `event`         | Keine Funktion: der Szenen-Auslöser „ESPHome-Ereignis“                                           |
+| ESPHome-Entität | Unterstützung in Gladys                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `sensor`        | Numerischer Sensor, eingeordnet nach seiner `device_class` — oder seiner Form                                                |
+| `binary_sensor` | Binärsensor (Bewegung, Anwesenheit, Öffnung, Leck, Rauch…), nach `device_class`                                              |
+| `text_sensor`   | Textfunktion (nur lesend)                                                                                                    |
+| `text`          | Beschreibbarer Text: eine Nachricht an einen Knoten (ein E-Paper- oder OLED-`display:`)                                      |
+| `switch`        | Binärer Schalter                                                                                                             |
+| `light`         | Ein/aus, Helligkeit, Farbe, Farbtemperatur — soweit die Farbmodi es zulassen                                                 |
+| `cover`         | Zustand (öffnen/schließen/stoppen) + Position; Vorhang oder Rollladen nach `device_class`                                    |
+| `fan`           | Ein/aus + Geschwindigkeit, skaliert auf die von der Firmware angegebenen Stufen; Oszillation, Drehrichtung, Voreinstellungen |
+| `lock`          | Verriegeln / entriegeln; blockierte und laufende Zustände werden nicht als „entriegelt“ gemeldet                             |
+| `siren`         | Ein / aus                                                                                                                    |
+| `valve`         | Offen / geschlossen                                                                                                          |
+| `button`        | Drücken                                                                                                                      |
+| `number`        | Beschreibbarer Wert, begrenzt durch `min_value` / `max_value` der YAML                                                       |
+| `select`        | Auswahl aus den `options:` der YAML                                                                                          |
+| `climate`       | Sollwert, aktuelle Temperatur, Ein/Aus, Modus, Lüfter, Schwenken (Klimaanlage)                                               |
+| `event`         | Der Szenen-Auslöser „ESPHome-Ereignis“; mit `device_class: doorbell` zusätzlich eine Türklingel (letztes Klingeln)           |
 
 Entitätstypen ohne Entsprechung in Gladys (`media_player`, `camera`, `date`, …) werden bei der Suche ausgelassen, statt auf etwas abgebildet zu werden, das nicht funktionieren könnte. Ein `energy`-Sensor in kWh oder Wh ist ein kumulativer Zählerstand: Gladys leitet daraus den Verbrauch und seine Kosten ab.
 

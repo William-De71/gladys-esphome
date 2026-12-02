@@ -63,24 +63,24 @@ sequenceDiagram
 
 ## Supported entities
 
-| ESPHome entity  | Gladys support                                                             |
-| --------------- | -------------------------------------------------------------------------- |
-| `sensor`        | Numeric sensor, categorized by its `device_class` — or by its shape        |
-| `binary_sensor` | Binary sensor (motion, presence, opening, leak, smoke…), by `device_class` |
-| `text_sensor`   | Text feature (read-only)                                                   |
-| `text`          | Writable text: send a message to a node (an e-paper or OLED `display:`)    |
-| `switch`        | Binary switch                                                              |
-| `light`         | On/off, brightness, color, color temperature — as the color modes allow    |
-| `cover`         | State (open/close/stop) + position; curtain or shutter by `device_class`   |
-| `fan`           | On/off + speed, scaled against the levels the firmware declares            |
-| `lock`          | Lock / unlock; jammed and moving states are not reported as "unlocked"     |
-| `siren`         | On / off                                                                   |
-| `valve`         | Open / closed                                                              |
-| `button`        | Push                                                                       |
-| `number`        | Writable value bounded by the YAML `min_value` / `max_value`               |
-| `select`        | Choice among the YAML `options:`                                           |
-| `climate`       | Setpoint, current temperature, power, mode, fan, swing (air conditioning)  |
-| `event`         | No feature: the scene trigger "ESPHome event"                              |
+| ESPHome entity  | Gladys support                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `sensor`        | Numeric sensor, categorized by its `device_class` — or by its shape                              |
+| `binary_sensor` | Binary sensor (motion, presence, opening, leak, smoke…), by `device_class`                       |
+| `text_sensor`   | Text feature (read-only)                                                                         |
+| `text`          | Writable text: send a message to a node (an e-paper or OLED `display:`)                          |
+| `switch`        | Binary switch                                                                                    |
+| `light`         | On/off, brightness, color, color temperature — as the color modes allow                          |
+| `cover`         | State (open/close/stop) + position; curtain or shutter by `device_class`                         |
+| `fan`           | On/off + speed, scaled against the levels the firmware declares; oscillation, direction, presets |
+| `lock`          | Lock / unlock; jammed and moving states are not reported as "unlocked"                           |
+| `siren`         | On / off                                                                                         |
+| `valve`         | Open / closed                                                                                    |
+| `button`        | Push                                                                                             |
+| `number`        | Writable value bounded by the YAML `min_value` / `max_value`                                     |
+| `select`        | Choice among the YAML `options:`                                                                 |
+| `climate`       | Setpoint, current temperature, power, mode, fan, swing (air conditioning)                        |
+| `event`         | The scene trigger "ESPHome event"; with `device_class: doorbell`, also a doorbell (last ring)    |
 
 Entity types with no Gladys equivalent (`media_player`, `camera`, `date`, …) are left out of discovery rather than mapped to something that could not work. An `energy` sensor in kWh or Wh is a cumulative index: Gladys derives the consumption and its cost from it.
 

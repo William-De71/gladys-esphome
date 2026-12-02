@@ -486,6 +486,15 @@ export async function publishEntityState(gladys, nodeName, entity, event) {
     // transitions must survive the batching window (see enqueueStates), while a
     // measurement is free to collapse to its latest reading.
     const keepTransitions = entity.type === 'binary_sensor' && descriptor.key === 'state';
+    if (descriptor.key === 'ring') {
+      // A ring is a moment, not a level: a 1 -> 0 pulse, as the Gladys front
+      // expects from a doorbell, so each ring is a change scenes can see.
+      states.push(
+        { device_feature_external_id: externalId, state: value, keepTransitions: true },
+        { device_feature_external_id: externalId, state: 0, keepTransitions: true },
+      );
+      return;
+    }
     states.push(
       typeof value === 'object'
         ? { device_feature_external_id: externalId, ...value }

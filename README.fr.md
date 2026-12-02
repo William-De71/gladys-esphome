@@ -63,24 +63,24 @@ sequenceDiagram
 
 ## Entités prises en charge
 
-| Entité ESPHome  | Prise en charge dans Gladys                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| `sensor`        | Capteur numérique, classé selon son `device_class` — ou selon sa forme                              |
-| `binary_sensor` | Capteur binaire (mouvement, présence, ouverture, fuite, fumée…), selon `device_class`               |
-| `text_sensor`   | Fonctionnalité texte (lecture seule)                                                                |
-| `text`          | Texte modifiable : envoyer un message à un nœud (un `display:` e-paper ou OLED)                     |
-| `switch`        | Interrupteur binaire                                                                                |
-| `light`         | Marche/arrêt, luminosité, couleur, température de couleur — selon les modes de couleur              |
-| `cover`         | État (ouvrir/fermer/arrêter) + position ; rideau ou volet selon `device_class`                      |
-| `fan`           | Marche/arrêt + vitesse, mise à l'échelle des niveaux déclarés par le firmware                       |
-| `lock`          | Verrouiller / déverrouiller ; les états bloqué et en mouvement ne passent pas pour « déverrouillé » |
-| `siren`         | Marche / arrêt                                                                                      |
-| `valve`         | Ouverte / fermée                                                                                    |
-| `button`        | Appui                                                                                               |
-| `number`        | Valeur modifiable bornée par les `min_value` / `max_value` du YAML                                  |
-| `select`        | Choix parmi les `options:` du YAML                                                                  |
-| `climate`       | Consigne, température mesurée, marche/arrêt, mode, ventilation, oscillation (climatisation)         |
-| `event`         | Aucune fonctionnalité : le déclencheur de scène « Événement ESPHome »                               |
+| Entité ESPHome  | Prise en charge dans Gladys                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `sensor`        | Capteur numérique, classé selon son `device_class` — ou selon sa forme                                                     |
+| `binary_sensor` | Capteur binaire (mouvement, présence, ouverture, fuite, fumée…), selon `device_class`                                      |
+| `text_sensor`   | Fonctionnalité texte (lecture seule)                                                                                       |
+| `text`          | Texte modifiable : envoyer un message à un nœud (un `display:` e-paper ou OLED)                                            |
+| `switch`        | Interrupteur binaire                                                                                                       |
+| `light`         | Marche/arrêt, luminosité, couleur, température de couleur — selon les modes de couleur                                     |
+| `cover`         | État (ouvrir/fermer/arrêter) + position ; rideau ou volet selon `device_class`                                             |
+| `fan`           | Marche/arrêt + vitesse, mise à l'échelle des niveaux déclarés par le firmware ; oscillation, sens de rotation, préréglages |
+| `lock`          | Verrouiller / déverrouiller ; les états bloqué et en mouvement ne passent pas pour « déverrouillé »                        |
+| `siren`         | Marche / arrêt                                                                                                             |
+| `valve`         | Ouverte / fermée                                                                                                           |
+| `button`        | Appui                                                                                                                      |
+| `number`        | Valeur modifiable bornée par les `min_value` / `max_value` du YAML                                                         |
+| `select`        | Choix parmi les `options:` du YAML                                                                                         |
+| `climate`       | Consigne, température mesurée, marche/arrêt, mode, ventilation, oscillation (climatisation)                                |
+| `event`         | Le déclencheur de scène « Événement ESPHome » ; avec `device_class: doorbell`, aussi une sonnette (dernière sonnerie)      |
 
 Les types d'entités sans équivalent dans Gladys (`media_player`, `camera`, `date`, …) sont écartés de la découverte plutôt que convertis en quelque chose qui ne pourrait pas fonctionner. Un capteur `energy` en kWh ou en Wh est un index cumulé : Gladys en déduit la consommation et son coût.
 

@@ -125,8 +125,12 @@ export function createApp(gladys, options = {}) {
   // --- State push: a node reports a change -----------------------------------
   manager.onState((nodeName, entity, event) => {
     if (entity && entity.type === 'event') {
-      // An event entity has no state to show: it only exists for scenes.
+      // An event entity has no state to show: it only exists for scenes —
+      // except a doorbell, whose ring is also a feature (see mapping.js).
       sceneEvents.entityEvent(nodeName, entity, event);
+      if (entity.deviceClass === 'doorbell') {
+        publishState(nodeName, entity, event);
+      }
       return;
     }
     publishState(nodeName, entity, event);

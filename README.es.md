@@ -63,24 +63,24 @@ sequenceDiagram
 
 ## Entidades compatibles
 
-| Entidad ESPHome | Compatibilidad en Gladys                                                                       |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| `sensor`        | Sensor numérico, clasificado por su `device_class` o por su forma                              |
-| `binary_sensor` | Sensor binario (movimiento, presencia, apertura, fuga, humo…), por `device_class`              |
-| `text_sensor`   | Funcionalidad de texto (solo lectura)                                                          |
-| `text`          | Texto editable: enviar un mensaje a un nodo (una pantalla `display:` e-paper u OLED)           |
-| `switch`        | Interruptor binario                                                                            |
-| `light`         | Encendido/apagado, brillo, color, temperatura de color, según los modos de color               |
-| `cover`         | Estado (abrir/cerrar/detener) + posición; cortina o persiana según `device_class`              |
-| `fan`           | Encendido/apagado + velocidad, escalada según los niveles que declara el firmware              |
-| `lock`          | Bloquear / desbloquear; los estados atascado y en movimiento no se indican como «desbloqueado» |
-| `siren`         | Encendida / apagada                                                                            |
-| `valve`         | Abierta / cerrada                                                                              |
-| `button`        | Pulsar                                                                                         |
-| `number`        | Valor editable limitado por `min_value` / `max_value` del YAML                                 |
-| `select`        | Elección entre las `options:` del YAML                                                         |
-| `climate`       | Consigna, temperatura actual, encendido, modo, ventilador, oscilación (aire acondicionado)     |
-| `event`         | Ninguna funcionalidad: el disparador de escena «Evento de ESPHome»                             |
+| Entidad ESPHome | Compatibilidad en Gladys                                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `sensor`        | Sensor numérico, clasificado por su `device_class` o por su forma                                                          |
+| `binary_sensor` | Sensor binario (movimiento, presencia, apertura, fuga, humo…), por `device_class`                                          |
+| `text_sensor`   | Funcionalidad de texto (solo lectura)                                                                                      |
+| `text`          | Texto editable: enviar un mensaje a un nodo (una pantalla `display:` e-paper u OLED)                                       |
+| `switch`        | Interruptor binario                                                                                                        |
+| `light`         | Encendido/apagado, brillo, color, temperatura de color, según los modos de color                                           |
+| `cover`         | Estado (abrir/cerrar/detener) + posición; cortina o persiana según `device_class`                                          |
+| `fan`           | Encendido/apagado + velocidad, escalada según los niveles que declara el firmware; oscilación, sentido de giro, preajustes |
+| `lock`          | Bloquear / desbloquear; los estados atascado y en movimiento no se indican como «desbloqueado»                             |
+| `siren`         | Encendida / apagada                                                                                                        |
+| `valve`         | Abierta / cerrada                                                                                                          |
+| `button`        | Pulsar                                                                                                                     |
+| `number`        | Valor editable limitado por `min_value` / `max_value` del YAML                                                             |
+| `select`        | Elección entre las `options:` del YAML                                                                                     |
+| `climate`       | Consigna, temperatura actual, encendido, modo, ventilador, oscilación (aire acondicionado)                                 |
+| `event`         | El disparador de escena «Evento de ESPHome»; con `device_class: doorbell`, también un timbre (último timbrazo)             |
 
 Los tipos de entidad sin equivalente en Gladys (`media_player`, `camera`, `date`, …) se omiten en el descubrimiento en lugar de asociarse a algo que no podría funcionar. Un sensor `energy` en kWh o Wh es un índice acumulado: Gladys calcula a partir de él el consumo y su coste.
 

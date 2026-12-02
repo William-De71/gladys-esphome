@@ -223,11 +223,27 @@ export function readState(feature, rawEvent) {
       }
       return ratioToPercent(Number(event.speedLevel) / (feature.speedCount || 100));
 
+    case 'oscillating':
+      return event.oscillating === undefined ? undefined : event.oscillating ? 1 : 0;
+
+    case 'direction':
+      // FanDirection (FORWARD 0, REVERSE 1) is the Gladys airflow direction.
+      return event.direction === undefined ? undefined : Number(event.direction) === 1 ? 1 : 0;
+
+    case 'preset_mode':
+      // No preset active arrives as '' (protobuf default): no choice to show.
+      return event.presetMode ? { text: String(event.presetMode) } : undefined;
+
     case 'target_temperature':
       return event.targetTemperature === undefined ? undefined : Number(event.targetTemperature);
 
     case 'current_temperature':
       return event.currentTemperature === undefined ? undefined : Number(event.currentTemperature);
+
+    case 'ring':
+      // A doorbell event: any event type is a ring (see publishEntityState
+      // for the pulse back to 0).
+      return event.eventType ? 1 : undefined;
 
     case 'press':
       // A button has no state to read: ESPHome only notifies the press itself.
@@ -381,6 +397,11 @@ export function writeCommand(feature, value) {
   if (feature.category === DEVICE_FEATURE_CATEGORIES.TEXT && feature.key === 'state') {
     return { state: value === undefined || value === null ? '' : String(value) };
   }
+  if (feature.key === 'preset_mode') {
+    return value === undefined || value === null || value === ''
+      ? null
+      : { presetMode: String(value) };
+  }
 
   const numeric = Number(value);
 
@@ -416,6 +437,13 @@ export function writeCommand(feature, value) {
         speedLevel: clamp(Math.round((numeric / 100) * levels), 1, levels),
       };
     }
+
+    case 'oscillating':
+      // Any rock setting but OFF: ESPHome only knows oscillating or not.
+      return { oscillating: numeric > 0 };
+
+    case 'direction':
+      return { direction: numeric === 1 ? 'reverse' : 'forward' };
 
     case 'target_temperature':
       return { targetTemperature: numeric };

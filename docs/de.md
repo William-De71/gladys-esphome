@@ -8,24 +8,24 @@ Mit dieser Integration steuern Sie Ihre **ESPHome**-Geräte (ESP32, ESP8266) aus
 
 Anders als ein Gerät von der Stange stellt ein ESPHome-Knoten genau das bereit, was **Sie** in seiner YAML-Datei angegeben haben. Die Integration richtet sich daher nach dem, was jeder Knoten meldet:
 
-| ESPHome-Komponente | Was Sie in Gladys erhalten                                                                     |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| `sensor`           | Numerischer Sensor (Temperatur, Luftfeuchtigkeit, Leistung, …)                                 |
-| `binary_sensor`    | Binärsensor (Bewegung, Öffnung, Anwesenheit, Leck, Rauch, …)                                   |
-| `text_sensor`      | Textsensor (nur lesend)                                                                        |
-| `text`             | Beschreibbarer Text: eine Nachricht an den Knoten (Display)                                    |
-| `switch`           | Schalter (ein/aus)                                                                             |
-| `light`            | Lampe: ein/aus, Helligkeit, Farbe, Farbtemperatur                                              |
-| `cover`            | Rollladen oder Vorhang: öffnen, schließen, stoppen, Position                                   |
-| `fan`              | Ventilator: ein/aus und Geschwindigkeit                                                        |
-| `lock`             | Schloss: verriegeln / entriegeln                                                               |
-| `siren`            | Sirene: ein / aus                                                                              |
-| `valve`            | Ventil: offen / geschlossen                                                                    |
-| `button`           | Taster                                                                                         |
-| `number`           | Beschreibbarer Zahlenwert (Schieberegler)                                                      |
-| `select`           | In der YAML angegebene Auswahlliste (`options:`): einen Eintrag wählen                         |
-| `climate`          | Thermostat oder Klimaanlage: Sollwert, gemessene Temperatur, Ein/Aus, Modus, Lüfter, Schwenken |
-| `event`            | Keine Funktion: der Szenen-Auslöser „ESPHome-Ereignis“                                         |
+| ESPHome-Komponente | Was Sie in Gladys erhalten                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `sensor`           | Numerischer Sensor (Temperatur, Luftfeuchtigkeit, Leistung, …)                                                     |
+| `binary_sensor`    | Binärsensor (Bewegung, Öffnung, Anwesenheit, Leck, Rauch, …)                                                       |
+| `text_sensor`      | Textsensor (nur lesend)                                                                                            |
+| `text`             | Beschreibbarer Text: eine Nachricht an den Knoten (Display)                                                        |
+| `switch`           | Schalter (ein/aus)                                                                                                 |
+| `light`            | Lampe: ein/aus, Helligkeit, Farbe, Farbtemperatur                                                                  |
+| `cover`            | Rollladen oder Vorhang: öffnen, schließen, stoppen, Position                                                       |
+| `fan`              | Ventilator: ein/aus, Geschwindigkeit, Oszillation, Drehrichtung und Voreinstellungen (Auswahlliste)                |
+| `lock`             | Schloss: verriegeln / entriegeln                                                                                   |
+| `siren`            | Sirene: ein / aus                                                                                                  |
+| `valve`            | Ventil: offen / geschlossen                                                                                        |
+| `button`           | Taster                                                                                                             |
+| `number`           | Beschreibbarer Zahlenwert (Schieberegler)                                                                          |
+| `select`           | In der YAML angegebene Auswahlliste (`options:`): einen Eintrag wählen                                             |
+| `climate`          | Thermostat oder Klimaanlage: Sollwert, gemessene Temperatur, Ein/Aus, Modus, Lüfter, Schwenken                     |
+| `event`            | Der Szenen-Auslöser „ESPHome-Ereignis“; mit `device_class: doorbell` zusätzlich eine Türklingel (letztes Klingeln) |
 
 Typen ohne Entsprechung in Gladys (`media_player`, `camera`, `date`, …) werden bei der Suche einfach ausgelassen. Ein `energy`-Sensor (in kWh oder Wh) ist ein kumulativer Zählerstand: Gladys berechnet daraus den Verbrauch und seine Kosten.
 

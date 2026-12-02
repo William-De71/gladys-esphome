@@ -701,9 +701,28 @@ export function describeEntity(entity) {
       ];
     }
 
+    case 'event':
+      // An event has no state: it reaches scenes through the `event_fired`
+      // trigger. A doorbell is the exception Gladys has a category for, whose
+      // feature shows the last ring and triggers scenes on the device itself.
+      if (entity.deviceClass !== 'doorbell') {
+        return [];
+      }
+      return [
+        {
+          key: 'ring',
+          readOnly: true,
+          keepHistory: true,
+          category: DEVICE_FEATURE_CATEGORIES.DOORBELL,
+          type: DEVICE_FEATURE_TYPES.DOORBELL.RING,
+          min: 0,
+          max: 1,
+        },
+      ];
+
     default:
       // Entity types Gladys has no equivalent for (media_player, date,
-      // camera, event…). Returning nothing keeps them out of the discovery
+      // camera…). Returning nothing keeps them out of the discovery
       // list rather than creating a feature that could never work.
       return [];
   }
@@ -853,9 +872,15 @@ function describeCover(entity) {
 }
 
 /**
- * Features of an ESPHome `fan`: on/off, plus speed when the firmware supports
- * it. Oscillation and direction have no Gladys equivalent that maps cleanly, so
- * they are left out rather than approximated.
+ * Features of an ESPHome `fan`: on/off, plus what the firmware supports among
+ * speed, oscillation, direction and preset modes.
+ *
+ * Oscillation and direction use the Gladys fan types Matter fans use
+ * (`rock-setting`, `airflow-direction`, Gladys 5.3.0+). ESPHome oscillation is
+ * on/off, so its rock setting is bounded to OFF (0) / LEFT_RIGHT (1), which is
+ * also what the front offers; the direction enum is the Gladys one (FORWARD 0,
+ * REVERSE 1). Preset modes are free strings declared in the YAML: a list of
+ * choices, as for a `select`.
  * @param {object} entity - The ESPHome fan entity.
  * @returns {object[]} The feature descriptors.
  */
@@ -882,6 +907,44 @@ function describeFan(entity) {
       unit: DEVICE_FEATURE_UNITS.PERCENT,
       min: 0,
       max: 100,
+    });
+  }
+
+  if (entity.supportsOscillation) {
+    features.push({
+      key: 'oscillating',
+      readOnly: false,
+      keepHistory: true,
+      category: DEVICE_FEATURE_CATEGORIES.FAN,
+      type: DEVICE_FEATURE_TYPES.FAN.ROCK_SETTING,
+      min: 0,
+      max: 1,
+    });
+  }
+
+  if (entity.supportsDirection) {
+    features.push({
+      key: 'direction',
+      readOnly: false,
+      keepHistory: true,
+      category: DEVICE_FEATURE_CATEGORIES.FAN,
+      type: DEVICE_FEATURE_TYPES.FAN.AIRFLOW_DIRECTION,
+      min: 0,
+      max: 1,
+    });
+  }
+
+  const presets = (entity.supportedPresetModes || []).map(String).filter(Boolean);
+  if (presets.length > 0) {
+    features.push({
+      key: 'preset_mode',
+      readOnly: false,
+      keepHistory: false,
+      category: DEVICE_FEATURE_CATEGORIES.TEXT,
+      type: DEVICE_FEATURE_TYPES.TEXT.SELECT,
+      min: 0,
+      max: 0,
+      supportedOptions: presets.map((preset) => ({ value: preset, label: preset })),
     });
   }
 
