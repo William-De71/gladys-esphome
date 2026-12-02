@@ -57,6 +57,8 @@ Un thermostat déjà ajouté dans Gladys garde ses fonctionnalités : pour obten
 
 ESPHome **pousse** ses changements d'état : l'intégration garde une connexion ouverte vers chaque nœud, et Gladys reçoit la nouvelle valeur à l'instant où elle change. Il n'y a pas d'intervalle d'interrogation à régler. Un appareil que vous ajoutez reçoit aussitôt les valeurs déjà remontées par son nœud, et une mesure qui ne change pas n'est pas renvoyée (elle est rafraîchie une fois par heure).
 
+Un nœud qui change d'adresse IP (un nouveau bail DHCP) est retrouvé tout seul : après trois minutes sans nouvelles, l'intégration relance une recherche mDNS (au plus une toutes les cinq minutes tant qu'un nœud manque), se reconnecte à sa nouvelle adresse et met son appareil à jour.
+
 ## Prérequis
 
 - Gladys **5.3.0** ou plus récent.

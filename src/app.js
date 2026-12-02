@@ -30,9 +30,17 @@ import {
   setDeviceValue,
   parseDeviceExternalId,
   reconnectKnownNodes,
+  knownNodes,
+  scanNodes,
+  findMovedNodes,
 } from './devices.js';
 import { createSceneEvents } from './events.js';
-import { PARAM_ADDRESS, RECONNECT_WATCHDOG_INTERVAL_MS } from './esphome/constants.js';
+import {
+  PARAM_ADDRESS,
+  RECONNECT_WATCHDOG_INTERVAL_MS,
+  ADDRESS_CHECK_AFTER_MS,
+  ADDRESS_SCAN_INTERVAL_MS,
+} from './esphome/constants.js';
 import {
   MESSAGES,
   testOk,
@@ -54,7 +62,9 @@ const logger = createLogger({ name: 'esphome' });
  * @param {object} [options] - Dependencies the tests replace.
  * @param {object} [options.manager] - The node manager (an EsphomeManager by default).
  * @param {object} [options.sceneEvents] - Options of createSceneEvents (delays, clock).
- * @returns {object} `{ manager, publishDevices, startReconnectWatchdog, shutdown }`.
+ * @param {() => number} [options.now] - Clock of the address follow-up.
+ * @returns {object} `{ manager, publishDevices, startReconnectWatchdog,
+ *   followMovedNodes, shutdown }`.
  * @example
  * const app = createApp(new GladysIntegration());
  */
@@ -62,6 +72,26 @@ export function createApp(gladys, options = {}) {
   const manager = options.manager || new EsphomeManager();
   const sceneEvents = createSceneEvents(gladys, options.sceneEvents);
   const nodeKeys = createNodeKeys(gladys);
+  const now = options.now || Date.now;
+
+  /**
+   * Nodes without a live session, by lower-cased name: since when, for the
+   * address follow-up (`followMovedNodes`).
+   * @type {Map<string, { name: string, since: number }>}
+   */
+  const missing = new Map();
+
+  /**
+   * Note a node as missing, keeping the moment it went missing first.
+   * @param {string} nodeName - The node name.
+   * @returns {void}
+   */
+  function markMissing(nodeName) {
+    const key = String(nodeName).toLowerCase();
+    if (!missing.has(key)) {
+      missing.set(key, { name: nodeName, since: now() });
+    }
+  }
 
   let config = normalizeConfig();
 
@@ -114,6 +144,9 @@ export function createApp(gladys, options = {}) {
   manager.onConnectionChange((nodeName, connected) => {
     const sleeper = manager.isDeepSleep(nodeName);
     const message = `ESPHome node "${nodeName}" is ${connected ? 'connected' : 'disconnected'}`;
+    if (connected) {
+      missing.delete(String(nodeName).toLowerCase());
+    }
     if (sleeper) {
       logger.debug(`${message} (deep sleep)`);
       if (!connected) {
@@ -121,6 +154,9 @@ export function createApp(gladys, options = {}) {
       }
     } else {
       logger.info(message);
+      if (!connected) {
+        markMissing(nodeName);
+      }
     }
     publishNodeTransport(gladys, nodeName, connected).catch(() => {});
     sceneEvents.connectionChange(nodeName, connected, addressOf(nodeName));
@@ -128,11 +164,12 @@ export function createApp(gladys, options = {}) {
 
   /**
    * Refresh the configuration, connect to the nodes and publish what they expose.
+   * @param {Array<object>} [scanned] - The nodes of a scan that just ran.
    * @returns {Promise<object[]>} The published devices.
    */
-  async function publishDevices() {
+  async function publishDevices(scanned = undefined) {
     config = normalizeConfig(await gladys.getConfig());
-    const devices = await buildDiscoveredDevices(gladys, manager, config);
+    const devices = await buildDiscoveredDevices(gladys, manager, config, scanned);
     await gladys.publishDiscoveredDevices(devices);
 
     if (devices.length > 0) {
@@ -141,6 +178,71 @@ export function createApp(gladys, options = {}) {
       await gladys.setConnectionStatus(false, MESSAGES.noNodeFound).catch(() => {});
     }
     return devices;
+  }
+
+  // --- Address follow-up: a node that moved ------------------------------------
+  // The client library retries a dropped session at the address it knows, and
+  // the watchdog skips a node that has a client: a node whose DHCP lease
+  // changed would wait for the next manual scan. Home Assistant follows the
+  // mDNS announcements; we look the missing nodes up with a scan instead.
+  let lastAddressScan = -Infinity;
+
+  /**
+   * Look up the nodes missing for a while, and reconnect those found at
+   * another address. Republishing the devices updates their ADDRESS param.
+   * @returns {Promise<number>} How many nodes moved.
+   */
+  async function followMovedNodes() {
+    const known = new Map(knownNodes(gladys).map((node) => [node.name.toLowerCase(), node]));
+    // A known node that never connected in this process is missing too.
+    known.forEach((node, key) => {
+      if (!manager.getClient(key)) {
+        markMissing(node.name);
+      }
+    });
+    // Forget what can no longer be looked up: a device the user deleted, or
+    // the address-named entry of a node that turned out to have a real name.
+    missing.forEach((entry, key) => {
+      if (!known.has(key) && !manager.getClient(key)) {
+        missing.delete(key);
+      }
+    });
+    const tried = [...missing.entries()]
+      .filter(
+        ([key, entry]) =>
+          now() - entry.since >= ADDRESS_CHECK_AFTER_MS && !manager.isDeepSleep(key),
+      )
+      .map(([key, entry]) => {
+        const address = manager.addresses?.get(key) || known.get(key);
+        return address ? { name: entry.name, host: address.host, port: address.port } : null;
+      })
+      .filter(Boolean);
+    if (tried.length === 0 || now() - lastAddressScan < ADDRESS_SCAN_INTERVAL_MS) {
+      return 0;
+    }
+    lastAddressScan = now();
+
+    let scanned;
+    try {
+      scanned = await scanNodes(gladys, config);
+    } catch (e) {
+      logger.debug(`Address follow-up: mDNS scan unavailable: ${e.message}`);
+      return 0;
+    }
+    const moved = findMovedNodes(tried, scanned);
+    if (moved.length === 0) {
+      return 0;
+    }
+    for (const node of moved) {
+      logger.info(
+        `ESPHome node "${node.name}" moved from ${node.from} to ${node.to.host}:${node.to.port}`,
+      );
+      // Drop the session stuck on the old address: connect() would hand it
+      // back otherwise.
+      await manager.disconnect(node.name);
+    }
+    await publishDevices(scanned);
+    return moved.length;
   }
 
   // --- Reconnection watchdog -------------------------------------------------
@@ -169,6 +271,7 @@ export function createApp(gladys, options = {}) {
           if (count > 0) {
             await publishDevices().catch(() => {});
           }
+          await followMovedNodes();
         })
         .catch((e) => logger.debug(`Reconnection watchdog failed: ${e.message}`));
     }, RECONNECT_WATCHDOG_INTERVAL_MS);
@@ -468,5 +571,5 @@ export function createApp(gladys, options = {}) {
     await manager.disconnectAll();
   }
 
-  return { manager, publishDevices, startReconnectWatchdog, shutdown };
+  return { manager, publishDevices, startReconnectWatchdog, followMovedNodes, shutdown };
 }

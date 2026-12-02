@@ -131,6 +131,38 @@ function delay(ms) {
 }
 
 /**
+ * Run the core's mDNS scan and keep the ESPHome nodes it found.
+ * @param {object} gladys - The Gladys SDK instance.
+ * @param {object} config - The normalized configuration.
+ * @param {number} [retryMarginMs] - Margin before retrying a refused scan.
+ * @returns {Promise<Array<{ name: string, host: string, port: number }>>} The
+ *   nodes found. Rejects when the scan itself fails.
+ * @example
+ * const scanned = await scanNodes(gladys, config);
+ */
+export async function scanNodes(gladys, config, retryMarginMs = SCAN_RETRY_MARGIN_MS) {
+  const results = await runScanWithRetry(gladys, config, retryMarginMs);
+  const nodes = [];
+  (results || []).forEach((result) => {
+    const node = parseMdnsResult(result);
+    if (node) {
+      nodes.push(node);
+      return;
+    }
+    // A PTR answered but carried no usable IPv4. Staying silent here made a
+    // partial answer look exactly like no answer at all, with nothing in the
+    // logs to tell the two apart.
+    if (result && result.name) {
+      logger.debug(
+        `mDNS result "${result.name}" ignored: no routable IPv4 in ${JSON.stringify(result.addresses || [])}`,
+      );
+    }
+  });
+  logger.info(`mDNS scan (${MDNS_SERVICE}): ${nodes.length} ESPHome node(s) found`);
+  return nodes;
+}
+
+/**
  * Discover the ESPHome nodes to connect to, from three sources merged by
  * priority — each one overriding the previous on the same node name:
  *
@@ -142,11 +174,18 @@ function delay(ms) {
  * @param {object} config - The normalized configuration.
  * @param {number} [retryMarginMs] - Margin before retrying a refused scan; the
  *   tests shorten it, production never passes it.
+ * @param {Array<object>} [scanned] - The nodes of a scan that just ran, so
+ *   this one does not scan again.
  * @returns {Promise<Array<{ name: string, host: string, port: number }>>} The nodes.
  * @example
  * const nodes = await discoverNodes(gladys, config);
  */
-export async function discoverNodes(gladys, config, retryMarginMs = SCAN_RETRY_MARGIN_MS) {
+export async function discoverNodes(
+  gladys,
+  config,
+  retryMarginMs = SCAN_RETRY_MARGIN_MS,
+  scanned = undefined,
+) {
   /** @type {Map<string, { name: string, host: string, port: number }>} */
   const nodes = new Map();
 
@@ -158,25 +197,10 @@ export async function discoverNodes(gladys, config, retryMarginMs = SCAN_RETRY_M
   // Integration containers run on a bridge network and never receive mDNS
   // traffic: the core captures it for us (manifest `network_discovery`).
   try {
-    const results = await runScanWithRetry(gladys, config, retryMarginMs);
-    let scanned = 0;
-    (results || []).forEach((result) => {
-      const node = parseMdnsResult(result);
-      if (node) {
-        scanned += 1;
-        nodes.set(node.name.toLowerCase(), node);
-        return;
-      }
-      // A PTR answered but carried no usable IPv4. Staying silent here made a
-      // partial answer look exactly like no answer at all, with nothing in the
-      // logs to tell the two apart.
-      if (result && result.name) {
-        logger.debug(
-          `mDNS result "${result.name}" ignored: no routable IPv4 in ${JSON.stringify(result.addresses || [])}`,
-        );
-      }
+    const found = scanned || (await scanNodes(gladys, config, retryMarginMs));
+    found.forEach((node) => {
+      nodes.set(node.name.toLowerCase(), node);
     });
-    logger.info(`mDNS scan (${MDNS_SERVICE}): ${scanned} ESPHome node(s) found`);
   } catch (e) {
     // A Gladys without mediated discovery, or a scan rate-limited by the core:
     // the known and manually declared nodes must still work.
@@ -239,12 +263,13 @@ export function parseMdnsResult(result) {
  * @param {object} gladys - The Gladys SDK instance.
  * @param {object} manager - The EsphomeManager instance.
  * @param {object} config - The normalized configuration.
+ * @param {Array<object>} [scanned] - The nodes of a scan that just ran.
  * @returns {Promise<object[]>} The Gladys devices, ready to publish.
  * @example
  * const devices = await buildDiscoveredDevices(gladys, manager, config);
  */
-export async function buildDiscoveredDevices(gladys, manager, config) {
-  const nodes = await discoverNodes(gladys, config);
+export async function buildDiscoveredDevices(gladys, manager, config, scanned = undefined) {
+  const nodes = await discoverNodes(gladys, config, SCAN_RETRY_MARGIN_MS, scanned);
   const devices = [];
 
   for (const node of nodes) {
@@ -790,4 +815,28 @@ export async function publishNodeTransport(gladys, nodeName, connected) {
     // must not take the connection callback down with it.
     logger.debug(`Publishing the transport of "${nodeName}" failed: ${e.message}`);
   }
+}
+
+/**
+ * Compare the address of missing nodes with what a scan just found.
+ * @param {Array<{ name: string, host: string, port: number }>} missing - The
+ *   missing nodes, at the address they are tried at.
+ * @param {Array<{ name: string, host: string, port: number }>} scanned - The
+ *   nodes of the scan.
+ * @returns {Array<{ name: string, from: string, to: object }>} The nodes found
+ *   at another address, `to` being the node to connect to.
+ * @example
+ * findMovedNodes([{ name: 'salon', host: '192.168.1.42', port: 6053 }], scanned);
+ */
+export function findMovedNodes(missing, scanned) {
+  const found = new Map(scanned.map((node) => [node.name.toLowerCase(), node]));
+  const moved = [];
+  missing.forEach((node) => {
+    const now = found.get(String(node.name).toLowerCase());
+    const port = node.port || DEFAULT_PORT;
+    if (now && (now.host !== node.host || (now.port || DEFAULT_PORT) !== port)) {
+      moved.push({ name: node.name, from: `${node.host}:${port}`, to: now });
+    }
+  });
+  return moved;
 }

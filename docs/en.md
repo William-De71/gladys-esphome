@@ -57,6 +57,8 @@ A thermostat already added to Gladys keeps its features: to get the new ones, op
 
 ESPHome **pushes** its state changes: the integration keeps a connection open to every node, and Gladys receives the new value the moment it changes. There is no polling interval to tune. A device you add receives right away the values its node already reported, and a reading that does not change is not sent again (it is refreshed once an hour).
 
+A node that changes IP address (a new DHCP lease) is found again on its own: after three minutes without news from it, the integration runs an mDNS scan (at most one every five minutes while a node is missing), reconnects to its new address and updates its device.
+
 ## Requirements
 
 - Gladys **5.3.0** or newer.

@@ -57,6 +57,8 @@ Ein bereits in Gladys hinzugefügtes Thermostat behält seine Funktionen: Um die
 
 ESPHome **sendet** seine Zustandsänderungen von selbst: Die Integration hält zu jedem Knoten eine Verbindung offen, und Gladys erhält den neuen Wert in dem Moment, in dem er sich ändert. Es gibt kein Abfrageintervall einzustellen. Ein hinzugefügtes Gerät erhält sofort die Werte, die sein Knoten bereits gemeldet hat, und ein unveränderter Messwert wird nicht erneut gesendet (er wird einmal pro Stunde aufgefrischt).
 
+Ein Knoten, der seine IP-Adresse ändert (eine neue DHCP-Lease), wird von selbst wiedergefunden: Nach drei Minuten ohne Nachricht startet die Integration eine mDNS-Suche (höchstens eine alle fünf Minuten, solange ein Knoten fehlt), verbindet sich mit seiner neuen Adresse und aktualisiert sein Gerät.
+
 ## Voraussetzungen
 
 - Gladys **5.3.0** oder neuer.

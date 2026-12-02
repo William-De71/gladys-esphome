@@ -11,6 +11,7 @@ import {
   buildDiscoveredDevices,
   knownNodes,
   reconnectKnownNodes,
+  findMovedNodes,
 } from '../src/devices.js';
 import { normalizeConfig } from '../src/config.js';
 import { fakeGladys } from './helpers/fakeGladys.js';
@@ -549,4 +550,22 @@ test('a node still unreachable does not take the whole watchdog tick down', asyn
   };
 
   assert.equal(await reconnectKnownNodes(gladys, manager, normalizeConfig()), 1);
+});
+
+test('a node found at another host or port has moved, one found at its address has not', () => {
+  const missing = [
+    { name: 'salon', host: '192.168.1.42', port: 6053 },
+    { name: 'Cuisine', host: '192.168.1.43', port: 6053 },
+    { name: 'garage', host: '192.168.1.44', port: 6053 },
+    { name: 'eteint', host: '192.168.1.45', port: 6053 },
+  ];
+  const scanned = [
+    { name: 'salon', host: '192.168.1.42', port: 6053 },
+    { name: 'cuisine', host: '192.168.1.80', port: 6053 },
+    { name: 'garage', host: '192.168.1.44', port: 6054 },
+  ];
+  assert.deepEqual(findMovedNodes(missing, scanned), [
+    { name: 'Cuisine', from: '192.168.1.43:6053', to: scanned[1] },
+    { name: 'garage', from: '192.168.1.44:6053', to: scanned[2] },
+  ]);
 });

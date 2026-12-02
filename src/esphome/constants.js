@@ -73,6 +73,14 @@ export const SCAN_RETRY_MARGIN_MS = 2000;
 // it without this.
 export const RECONNECT_WATCHDOG_INTERVAL_MS = 60000;
 
+// A node that changed address (a new DHCP lease) is retried by the client
+// library at its OLD address forever. Once a known node has been missing this
+// long, the watchdog looks it up again with an mDNS scan — at most once per
+// ADDRESS_SCAN_INTERVAL_MS while nodes stay missing, the core allowing one scan
+// every 10 s and a powered-off node never answering anyway.
+export const ADDRESS_CHECK_AFTER_MS = 3 * 60 * 1000;
+export const ADDRESS_SCAN_INTERVAL_MS = 5 * 60 * 1000;
+
 // Number of retries `openEspHomeClient` may spend on ONE connection attempt.
 // The library defaults to 3 (so 4 sockets), which is exactly the number of API
 // clients the default ESPHome firmware accepts: a single failing scan would

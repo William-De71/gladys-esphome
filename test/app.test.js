@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { createApp } from '../src/app.js';
+import { ADDRESS_CHECK_AFTER_MS, ADDRESS_SCAN_INTERVAL_MS } from '../src/esphome/constants.js';
 
 const manifest = JSON.parse(
   readFileSync(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
@@ -143,6 +144,7 @@ async function start({
   devices = [],
   config = {},
   sceneEvents = { graceMs: 50, quietMs: 100 },
+  now = undefined,
 } = {}) {
   const gladys = createFakeGladys({
     selector: 'ext-esphome',
@@ -153,7 +155,7 @@ async function start({
     },
   });
   const manager = new FakeManager();
-  const app = createApp(gladys, { manager, sceneEvents });
+  const app = createApp(gladys, { manager, sceneEvents, now });
   await gladys.connect();
   await settle(50);
   return { gladys, manager, app };
@@ -352,6 +354,83 @@ test('a deep-sleep node going to sleep is neither unreachable nor offline', asyn
     ['local'],
     'no unreachable badge between two wake-ups',
   );
+  await app.shutdown();
+});
+
+const MOVED_SCAN = {
+  mdns: [{ name: 'salon._esphomelib._tcp.local', addresses: ['192.168.1.77'], port: 6053 }],
+};
+
+/**
+ * Count the mDNS scans the fake Gladys answers, serving `results`.
+ * @param {object} gladys - The fake Gladys.
+ * @param {object} results - The scan results to serve.
+ * @returns {{ count: number }} The live counter.
+ */
+function countScans(gladys, results) {
+  const counter = { count: 0 };
+  Object.defineProperty(gladys.fake, 'scanResults', {
+    get: () => {
+      counter.count += 1;
+      return results;
+    },
+    set: () => {},
+    configurable: true,
+  });
+  return counter;
+}
+
+test('a node missing for a while is looked up again, and followed to its new address', async () => {
+  let clock = 1_000_000;
+  const { gladys, manager, app } = await start({ now: () => clock });
+  manager.drop();
+  const scans = countScans(gladys, MOVED_SCAN);
+
+  assert.equal(await app.followMovedNodes(), 0, 'a node just dropped is not looked up yet');
+  assert.equal(scans.count, 0);
+
+  clock += ADDRESS_CHECK_AFTER_MS;
+  assert.equal(await app.followMovedNodes(), 1);
+  assert.deepEqual(manager.addresses.get('salon'), { host: '192.168.1.77', port: 6053 });
+  assert.equal(scans.count, 1, 'the devices are republished from the same scan');
+  const device = gladys.fake.discoveredDevices.at(-1);
+  assert.equal(
+    device.params.find((param) => param.name === 'ADDRESS').value,
+    '192.168.1.77:6053',
+    'the new address reaches the device params',
+  );
+  await app.shutdown();
+});
+
+test('a missing node that did not move is looked up at most every few minutes', async () => {
+  let clock = 1_000_000;
+  const { gladys, manager, app } = await start({ now: () => clock });
+  manager.drop();
+  const scans = countScans(gladys, {
+    mdns: [{ name: 'salon._esphomelib._tcp.local', addresses: ['192.168.1.42'], port: 6053 }],
+  });
+  clock += ADDRESS_CHECK_AFTER_MS;
+  assert.equal(await app.followMovedNodes(), 0);
+  clock += ADDRESS_SCAN_INTERVAL_MS - 1;
+  assert.equal(await app.followMovedNodes(), 0);
+  assert.equal(scans.count, 1);
+  clock += 1;
+  await app.followMovedNodes();
+  assert.equal(scans.count, 2);
+  await app.shutdown();
+});
+
+test('a connected node or a sleeping one is never looked up', async () => {
+  let clock = 1_000_000;
+  const { gladys, manager, app } = await start({ now: () => clock });
+  const scans = countScans(gladys, MOVED_SCAN);
+  clock += ADDRESS_CHECK_AFTER_MS;
+  assert.equal(await app.followMovedNodes(), 0, 'connected');
+  manager.sleeps = true;
+  manager.drop();
+  clock += ADDRESS_CHECK_AFTER_MS;
+  assert.equal(await app.followMovedNodes(), 0, 'asleep');
+  assert.equal(scans.count, 0);
   await app.shutdown();
 });
 

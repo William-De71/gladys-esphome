@@ -57,6 +57,8 @@ Un termostato ya añadido en Gladys conserva sus funciones: para obtener las nue
 
 ESPHome **envía** sus cambios de estado por sí mismo: la integración mantiene una conexión abierta con cada nodo, y Gladys recibe el nuevo valor en el instante en que cambia. No hay ningún intervalo de consulta que ajustar. Un dispositivo que usted añade recibe de inmediato los valores que su nodo ya ha comunicado, y una lectura que no cambia no se vuelve a enviar (se actualiza una vez por hora).
 
+Un nodo que cambia de dirección IP (una nueva concesión DHCP) se vuelve a encontrar solo: tras tres minutos sin noticias, la integración lanza una búsqueda mDNS (como máximo una cada cinco minutos mientras falte un nodo), se reconecta a su nueva dirección y actualiza su dispositivo.
+
 ## Requisitos
 
 - Gladys **5.3.0** o posterior.
