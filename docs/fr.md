@@ -226,7 +226,7 @@ Deux familles de capteurs échappent à cette règle, parce qu'ESPHome ne leur d
 
 C'est le cas typique des capteurs mmWave (`ld2410`, `ld2450`…) : leurs compteurs de cibles (_Moving / Still / Presence Target Count_) arrivent en **Compteur**, et leurs angles de cible (_Target-1 Angle_) en **Angle**. Un firmware qui déclare explicitement `state_class: measurement_angle`, `total` ou `total_increasing` est classé sur cette déclaration en priorité.
 
-Les `device_class` reconnus incluent : `temperature`, `humidity`, `pressure`, `illuminance`, `battery`, `signal_strength`, `carbon_dioxide`, `pm25`, `pm10`, `power`, `energy`, `voltage`, `current`, `distance`, `moisture`, `speed`, `duration`, et pour les capteurs binaires : `motion`, `occupancy`, `door`, `window`, `smoke`, `gas`, `moisture`, `vibration`, `tamper`, `battery`, `lock`.
+Les `device_class` reconnus incluent : `temperature`, `humidity`, `pressure`, `illuminance`, `battery`, `signal_strength`, `carbon_dioxide`, `pm25`, `pm10`, `power`, `energy`, `voltage`, `current`, `distance`, `moisture`, `speed`, `duration`, `volume`, `water` et `gas` (en L, mL ou m³), `nitrogen_dioxide`, `ozone` et `sulphur_dioxide` (en µg/m³, mg/m³ ou ng/m³), `wind_direction` (en °), et pour les capteurs binaires : `motion`, `occupancy`, `door`, `window`, `smoke`, `gas`, `moisture`, `vibration`, `tamper`, `battery`, `lock`.
 
 ## Résolution de problèmes
 

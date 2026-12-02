@@ -226,7 +226,7 @@ Dos familias de sensores escapan a esta regla, porque ESPHome nunca les asigna u
 
 Es el caso típico de los sensores mmWave (`ld2410`, `ld2450`…): sus contadores de objetivos (_Moving / Still / Presence Target Count_) llegan como **Contador**, y sus ángulos de objetivo (_Target-1 Angle_) como **Ángulo**. Un firmware que declara explícitamente `state_class: measurement_angle`, `total` o `total_increasing` se clasifica prioritariamente según esa declaración.
 
-Entre los `device_class` reconocidos están: `temperature`, `humidity`, `pressure`, `illuminance`, `battery`, `signal_strength`, `carbon_dioxide`, `pm25`, `pm10`, `power`, `energy`, `voltage`, `current`, `distance`, `moisture`, `speed`, `duration` y, para los sensores binarios: `motion`, `occupancy`, `door`, `window`, `smoke`, `gas`, `moisture`, `vibration`, `tamper`, `battery`, `lock`.
+Entre los `device_class` reconocidos están: `temperature`, `humidity`, `pressure`, `illuminance`, `battery`, `signal_strength`, `carbon_dioxide`, `pm25`, `pm10`, `power`, `energy`, `voltage`, `current`, `distance`, `moisture`, `speed`, `duration`, `volume`, `water` y `gas` (en L, mL o m³), `nitrogen_dioxide`, `ozone` y `sulphur_dioxide` (en µg/m³, mg/m³ o ng/m³), `wind_direction` (en °) y, para los sensores binarios: `motion`, `occupancy`, `door`, `window`, `smoke`, `gas`, `moisture`, `vibration`, `tamper`, `battery`, `lock`.
 
 ## Solución de problemas
 

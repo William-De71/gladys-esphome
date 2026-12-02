@@ -53,6 +53,7 @@ const UNITS = {
   lx: DEVICE_FEATURE_UNITS.LUX,
   ppm: DEVICE_FEATURE_UNITS.PPM,
   ppb: DEVICE_FEATURE_UNITS.PPB,
+  ppt: DEVICE_FEATURE_UNITS.PPT,
   W: DEVICE_FEATURE_UNITS.WATT,
   kW: DEVICE_FEATURE_UNITS.KILOWATT,
   Wh: DEVICE_FEATURE_UNITS.WATT_HOUR,
@@ -62,6 +63,9 @@ const UNITS = {
   A: DEVICE_FEATURE_UNITS.AMPERE,
   mA: DEVICE_FEATURE_UNITS.MILLI_AMPERE,
   VA: DEVICE_FEATURE_UNITS.VOLT_AMPERE,
+  kVA: DEVICE_FEATURE_UNITS.KILOVOLT_AMPERE,
+  var: DEVICE_FEATURE_UNITS.VOLT_AMPERE_REACTIVE,
+  MWh: DEVICE_FEATURE_UNITS.MEGAWATT_HOUR,
   dB: DEVICE_FEATURE_UNITS.DECIBEL,
   dBm: DEVICE_FEATURE_UNITS.DECIBEL,
   mm: DEVICE_FEATURE_UNITS.MM,
@@ -72,18 +76,29 @@ const UNITS = {
   L: DEVICE_FEATURE_UNITS.LITER,
   mL: DEVICE_FEATURE_UNITS.MILLILITER,
   'm³': DEVICE_FEATURE_UNITS.CUBIC_METER,
+  'm³/h': DEVICE_FEATURE_UNITS.CUBIC_METER_PER_HOUR,
+  'm²': DEVICE_FEATURE_UNITS.SQUARE_METER,
+  in: DEVICE_FEATURE_UNITS.INCH,
+  ft: DEVICE_FEATURE_UNITS.FEET,
   s: DEVICE_FEATURE_UNITS.SECONDS,
   ms: DEVICE_FEATURE_UNITS.MILLISECONDS,
   min: DEVICE_FEATURE_UNITS.MINUTES,
   h: DEVICE_FEATURE_UNITS.HOURS,
+  d: DEVICE_FEATURE_UNITS.DAYS,
   'm/s': DEVICE_FEATURE_UNITS.METER_PER_SECOND,
   'km/h': DEVICE_FEATURE_UNITS.KILOMETER_PER_HOUR,
+  mph: DEVICE_FEATURE_UNITS.MILE_PER_HOUR,
   'mm/h': DEVICE_FEATURE_UNITS.MILLIMETER_PER_HOUR,
   'µg/m³': DEVICE_FEATURE_UNITS.MICROGRAM_PER_CUBIC_METER,
   'mg/m³': DEVICE_FEATURE_UNITS.MILLIGRAM_PER_CUBIC_METER,
+  'ng/m³': DEVICE_FEATURE_UNITS.NANOGRAM_PER_CUBIC_METER,
   B: DEVICE_FEATURE_UNITS.BYTE,
   kB: DEVICE_FEATURE_UNITS.KILOBYTE,
   MB: DEVICE_FEATURE_UNITS.MEGABYTE,
+  GB: DEVICE_FEATURE_UNITS.GIGABYTE,
+  'kB/s': DEVICE_FEATURE_UNITS.KILOBYTES_PER_SECOND,
+  'MB/s': DEVICE_FEATURE_UNITS.MEGABYTES_PER_SECOND,
+  'Mbit/s': DEVICE_FEATURE_UNITS.MEGABITS_PER_SECOND,
 };
 
 /**
@@ -101,6 +116,27 @@ export function mapUnit(unit) {
 }
 
 // --- Numeric sensors --------------------------------------------------------
+const VOLUME = {
+  category: DEVICE_FEATURE_CATEGORIES.VOLUME_SENSOR,
+  // A meter total only grows: keep the gauge wide.
+  min: 0,
+  max: 1000000000,
+};
+const VOLUME_UNITS = [
+  DEVICE_FEATURE_UNITS.LITER,
+  DEVICE_FEATURE_UNITS.MILLILITER,
+  DEVICE_FEATURE_UNITS.CUBIC_METER,
+];
+const GAS_CONCENTRATION = {
+  min: 0,
+  max: 100000,
+  units: [
+    DEVICE_FEATURE_UNITS.MICROGRAM_PER_CUBIC_METER,
+    DEVICE_FEATURE_UNITS.MILLIGRAM_PER_CUBIC_METER,
+    DEVICE_FEATURE_UNITS.NANOGRAM_PER_CUBIC_METER,
+  ],
+};
+
 // Keyed on the ESPHome `device_class` (the same vocabulary Home Assistant uses,
 // which is what ESPHome documents). `max` bounds the Gladys UI gauge; it is only
 // set where a natural bound exists, so a power sensor is not clamped to 100.
@@ -179,6 +215,17 @@ const SENSOR_CLASSES = {
     min: 0,
     max: 1000000,
   },
+  // The categories below only accept some units in the core: a reading in
+  // another one (gallons, ppb…) stays a generic measurement (see `units`).
+  //
+  // `water` and `gas` are the meter totals of a `pulse_meter`; Gladys has no
+  // water or gas category, and volume-sensor is what they measure.
+  volume: { ...VOLUME, units: VOLUME_UNITS },
+  water: { ...VOLUME, units: VOLUME_UNITS },
+  gas: { ...VOLUME, units: VOLUME_UNITS },
+  nitrogen_dioxide: { category: DEVICE_FEATURE_CATEGORIES.NO2_SENSOR, ...GAS_CONCENTRATION },
+  ozone: { category: DEVICE_FEATURE_CATEGORIES.O3_SENSOR, ...GAS_CONCENTRATION },
+  sulphur_dioxide: { category: DEVICE_FEATURE_CATEGORIES.SO2_SENSOR, ...GAS_CONCENTRATION },
   // Electrical measurements all live under the energy-sensor category, which
   // carries a dedicated type per physical quantity.
   power: {
@@ -332,8 +379,8 @@ function classifyUntypedSensor(entity) {
  * mapSensor({ deviceClass: 'temperature', unitOfMeasurement: '°C' });
  */
 export function mapSensor(entity) {
-  const known = SENSOR_CLASSES[entity.deviceClass];
   const unit = mapUnit(entity.unitOfMeasurement);
+  const known = classOf(entity, unit);
   if (!known) {
     // Before falling back to `unknown`, give the shape of the declaration a
     // chance to name the sensor: ESPHome publishes angles and counters with no
@@ -383,6 +430,25 @@ export function mapSensor(entity) {
     min: known.min,
     max: known.max,
   };
+}
+
+/**
+ * The SENSOR_CLASSES entry of a sensor, when its unit fits the category.
+ * `wind_direction` is an angle like the untyped ones (see ANGLE_SENSOR): a
+ * declared class used to skip that detection.
+ * @param {object} entity - The ESPHome sensor entity.
+ * @param {string|undefined} unit - Its Gladys unit.
+ * @returns {object|undefined} The entry, or undefined for a generic measurement.
+ */
+function classOf(entity, unit) {
+  if (entity.deviceClass === 'wind_direction') {
+    return unit === DEVICE_FEATURE_UNITS.DEGREE ? ANGLE_SENSOR : undefined;
+  }
+  const known = SENSOR_CLASSES[entity.deviceClass];
+  if (known && known.units && !known.units.includes(unit)) {
+    return undefined;
+  }
+  return known;
 }
 
 /**

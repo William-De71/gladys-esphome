@@ -340,6 +340,10 @@ test('every category/type pair the mapping can emit exists in the Gladys front',
     'text/select',
     'angle-sensor/integer',
     'counter-sensor/integer',
+    'volume-sensor/decimal',
+    'no2-sensor/decimal',
+    'o3-sensor/decimal',
+    'so2-sensor/decimal',
     'siren/binary',
     'unknown/unknown',
   ]);
@@ -348,6 +352,17 @@ test('every category/type pair the mapping can emit exists in the Gladys front',
   const entities = [
     ...Object.keys(SENSOR_DEVICE_CLASSES).map((deviceClass) => ({ type: 'sensor', deviceClass })),
     { type: 'sensor', deviceClass: 'temperature', entityCategory: 2 },
+    ...['volume', 'water', 'gas'].map((deviceClass) => ({
+      type: 'sensor',
+      deviceClass,
+      unitOfMeasurement: 'm³',
+    })),
+    ...['nitrogen_dioxide', 'ozone', 'sulphur_dioxide'].map((deviceClass) => ({
+      type: 'sensor',
+      deviceClass,
+      unitOfMeasurement: 'µg/m³',
+    })),
+    { type: 'sensor', deviceClass: 'wind_direction', unitOfMeasurement: '°' },
     { type: 'sensor' },
     { type: 'sensor', unitOfMeasurement: '°', accuracyDecimals: 1 },
     { type: 'sensor', accuracyDecimals: 0 },
@@ -464,4 +479,69 @@ test('a text entity is writable, unlike the read-only text_sensor', () => {
   assert.equal(input.category, sensor.category);
   assert.equal(input.type, sensor.type);
   assert.equal(input.key, 'state');
+});
+
+test('water and gas meters are volumes, in the units the volume category accepts', () => {
+  for (const deviceClass of ['volume', 'water', 'gas']) {
+    assert.deepEqual(mapSensor({ deviceClass, unitOfMeasurement: 'm³' }), {
+      category: 'volume-sensor',
+      type: 'decimal',
+      unit: DEVICE_FEATURE_UNITS.CUBIC_METER,
+      min: 0,
+      max: 1000000000,
+    });
+    assert.equal(mapSensor({ deviceClass, unitOfMeasurement: 'L' }).category, 'volume-sensor');
+    // Gallons: Gladys has no such unit, a volume without unit would mislead.
+    assert.equal(mapSensor({ deviceClass, unitOfMeasurement: 'gal' }).category, 'unknown');
+  }
+});
+
+test('NO2, O3 and SO2 get their category in a mass concentration only', () => {
+  const pairs = {
+    nitrogen_dioxide: 'no2-sensor',
+    ozone: 'o3-sensor',
+    sulphur_dioxide: 'so2-sensor',
+  };
+  for (const [deviceClass, category] of Object.entries(pairs)) {
+    const feature = mapSensor({ deviceClass, unitOfMeasurement: 'µg/m³' });
+    assert.equal(feature.category, category);
+    assert.equal(feature.unit, DEVICE_FEATURE_UNITS.MICROGRAM_PER_CUBIC_METER);
+    // The core only accepts µg/m³, mg/m³ and ng/m³ there.
+    assert.equal(mapSensor({ deviceClass, unitOfMeasurement: 'ppb' }).category, 'unknown');
+  }
+});
+
+test('a wind direction in degrees is an angle, like the untyped ones', () => {
+  assert.deepEqual(mapSensor({ deviceClass: 'wind_direction', unitOfMeasurement: '°' }), {
+    category: 'angle-sensor',
+    type: 'integer',
+    unit: DEVICE_FEATURE_UNITS.DEGREE,
+    min: -360,
+    max: 360,
+  });
+  assert.equal(mapSensor({ deviceClass: 'wind_direction' }).category, 'unknown');
+});
+
+test('the units Home Assistant documents that Gladys also knows are mapped', () => {
+  const expected = {
+    var: DEVICE_FEATURE_UNITS.VOLT_AMPERE_REACTIVE,
+    kVA: DEVICE_FEATURE_UNITS.KILOVOLT_AMPERE,
+    MWh: DEVICE_FEATURE_UNITS.MEGAWATT_HOUR,
+    d: DEVICE_FEATURE_UNITS.DAYS,
+    'm³/h': DEVICE_FEATURE_UNITS.CUBIC_METER_PER_HOUR,
+    'm²': DEVICE_FEATURE_UNITS.SQUARE_METER,
+    in: DEVICE_FEATURE_UNITS.INCH,
+    ft: DEVICE_FEATURE_UNITS.FEET,
+    mph: DEVICE_FEATURE_UNITS.MILE_PER_HOUR,
+    GB: DEVICE_FEATURE_UNITS.GIGABYTE,
+    'kB/s': DEVICE_FEATURE_UNITS.KILOBYTES_PER_SECOND,
+    'MB/s': DEVICE_FEATURE_UNITS.MEGABYTES_PER_SECOND,
+    'Mbit/s': DEVICE_FEATURE_UNITS.MEGABITS_PER_SECOND,
+    ppt: DEVICE_FEATURE_UNITS.PPT,
+    'ng/m³': DEVICE_FEATURE_UNITS.NANOGRAM_PER_CUBIC_METER,
+  };
+  for (const [unit, gladysUnit] of Object.entries(expected)) {
+    assert.ok(gladysUnit, `${unit}: the SDK knows its Gladys unit`);
+    assert.equal(mapUnit(unit), gladysUnit, unit);
+  }
 });
